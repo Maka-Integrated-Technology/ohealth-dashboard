@@ -1,14 +1,72 @@
-// app/features/auth/types.ts
-//
-// Shapes match the live legacy endpoints (ohealth-server src/modules/auth) —
-// not the role-free `RegisterAccountDto`/challenge contracts, which exist as
-// DTOs but aren't wired to a route yet. See docs/05-rework-plan.md step 2.
+import type { AccountContext } from "./account-context";
+
+export const ACCOUNT_INTENTS = [
+  "patient",
+  "healthcare_professional",
+  "pharmacy",
+  "laboratory",
+  "hospital",
+] as const;
+
+export type AccountIntent = (typeof ACCOUNT_INTENTS)[number];
+export type OrganizationType = Extract<
+  AccountIntent,
+  "pharmacy" | "laboratory" | "hospital"
+>;
+
+export type ChallengeKind = "signup" | "login" | "recovery" | "oauth";
+
+export interface AuthChallenge {
+  challenge_id: string;
+  challenge_kind?: ChallengeKind;
+  email?: string;
+  expires_in_seconds?: number;
+  flow_expires_in_seconds?: number;
+  resend_after_seconds?: number;
+  attempts_remaining?: number;
+  replacements_remaining?: number;
+}
+
+export interface BrowserSession {
+  access_token: string;
+  expires_in_seconds?: number;
+}
+
+export interface MfaChallenge {
+  mfa_challenge_id: string;
+  methods?: Array<"totp" | "recovery_code">;
+  expires_in_seconds?: number;
+}
+
+export type LoginResult =
+  | { nextStep?: "challenge"; kind: "challenge"; challenge: AuthChallenge }
+  | { nextStep?: "mfa"; kind: "mfa"; mfa: MfaChallenge }
+  | { nextStep?: "session"; kind: "session"; session: BrowserSession };
+
+export type OAuthResult =
+  | { kind: "contact-verification"; challenge: AuthChallenge }
+  | { kind: "mfa"; mfa: MfaChallenge }
+  | { kind: "session"; session: BrowserSession };
+
+export interface RegistrationBootstrap {
+  supported_intents: AccountIntent[];
+  legal_documents: Array<{
+    key: string;
+    version: string;
+    title?: string;
+    url?: string;
+  }>;
+}
 
 export interface SignUpPayload {
-  first_name: string;
-  last_name: string;
   email: string;
   password: string;
+  account_intent: AccountIntent;
+  legal_document_versions: Record<string, string>;
+  first_name?: string;
+  last_name?: string;
+  organization_name?: string;
+  organization_type?: OrganizationType;
 }
 
 export interface LoginPayload {
@@ -16,52 +74,54 @@ export interface LoginPayload {
   password: string;
 }
 
-export interface VerifyEmailPayload {
-  email: string;
+export interface VerifyChallengePayload {
+  challenge_id: string;
   code: string;
 }
 
-export interface ResendCodePayload {
-  email: string;
+export interface VerifyMfaPayload {
+  mfa_challenge_id: string;
+  code: string;
+  method?: "totp" | "recovery_code";
 }
 
-export interface GoogleLoginPayload {
-  token: string;
+export interface CompleteGoogleOAuthPayload {
+  transaction_id: string;
+  id_token: string;
+  nonce: string;
 }
 
-export interface AuthUserSummary {
+export interface GoogleTransactionPayload {
+  consumer: "web";
+  audience: string;
+  operation: "signin" | "signup";
+  account_intent?: Extract<AccountIntent, "patient" | "healthcare_professional">;
+  legal_document_versions?: Record<string, string>;
+}
+
+export interface GoogleTransaction {
+  transaction_id: string;
+  nonce: string;
+  authorization_url?: string;
+}
+
+export interface MembershipContext {
   id: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  role: string[];
+  organization_id: string;
+  organization_type: OrganizationType;
+  status: string;
+  approval_status?: string;
+  onboarding_complete?: boolean;
 }
 
-export interface AuthSession {
-  message?: string;
-  user: AuthUserSummary;
-  access_token: string;
-  refresh_token: string;
-  session_id?: string;
-  session_expires_at?: string;
-  routing_target?: string;
-  access_level?: string;
-  verification_status?: string | null;
-}
+export type { AccountContext } from "./account-context";
+export type AuthUser = AccountContext;
 
-export interface AuthUser {
-  id: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  middle_name?: string | null;
-  role: string[];
-  gender?: string | null;
-  dob?: string | null;
-  phone?: string | null;
-  country?: string | null;
-  image?: string | null;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
+// Kept as a compatibility alias for feature modules that still use the old name.
+export type AuthSession = BrowserSession;
+
+export interface ResetPasswordPayload {
+  challenge_id: string;
+  code: string;
+  password: string;
 }

@@ -5,6 +5,7 @@ import { reviewsHandlers } from "./reviews";
 import { chatHandlers } from "./chat";
 import { patientsHandlers } from "./patients";
 import { availabilityHandlers } from "./availability";
+import { authHandlers } from "./auth";
 
 export const handlers = [
   ...appointmentHandlers,
@@ -14,4 +15,5 @@ export const handlers = [
   ...chatHandlers,
   ...patientsHandlers,
   ...availabilityHandlers,
+  ...authHandlers,
 ];

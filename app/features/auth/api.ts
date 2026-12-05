@@ -1,104 +1,165 @@
-// app/features/auth/api.ts
 import axiosInstance from "~/lib/config/axios";
 import { unwrapApiData, type ApiEnvelope } from "~/lib/utils/api-response";
 import type {
-  AuthSession,
-  AuthUser,
-  GoogleLoginPayload,
+  AuthChallenge,
+  BrowserSession,
+  CompleteGoogleOAuthPayload,
+  GoogleTransaction,
+  GoogleTransactionPayload,
   LoginPayload,
-  ResendCodePayload,
+  LoginResult,
+  MfaChallenge,
+  RegistrationBootstrap,
+  ResetPasswordPayload,
   SignUpPayload,
-  VerifyEmailPayload,
+  VerifyChallengePayload,
+  VerifyMfaPayload,
 } from "./types";
+import type { AuthMe } from "./account-context";
 
-// The legacy `/auth/signup` endpoint requires a role and a name; this build
-// only ever registers healthcare professionals, and the Figma sign-up screen
-// deliberately asks for just email + password — first/last name are
-// collected properly in Profile Setup step 1 and overwrite this via
-// `PATCH /auth/me`. Mirrors the server's own Google-login fallback naming.
-function deriveNameFromEmail(email: string): {
-  first_name: string;
-  last_name: string;
-} {
-  const localPart = email.split("@")[0]?.replace(/\+.*$/, "") ?? "";
-  const parts = localPart
-    .split(/[._-]+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
+function isMfaChallenge(data: unknown): data is MfaChallenge {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    typeof (data as MfaChallenge).mfa_challenge_id === "string"
+  );
+}
 
-  const titleCase = (value: string) =>
-    value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
-
-  if (!parts.length) {
-    return { first_name: "OHealth", last_name: "User" };
-  }
-
-  return {
-    first_name: titleCase(parts[0]),
-    last_name: parts.length > 1 ? titleCase(parts.slice(1).join(" ")) : "User",
-  };
+function isBrowserSession(data: unknown): data is BrowserSession {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    typeof (data as BrowserSession).access_token === "string"
+  );
 }
 
 export const authApi = {
-  signUp: async (payload: SignUpPayload): Promise<AuthSession> => {
-    const { data } = await axiosInstance.post<ApiEnvelope<AuthSession>>(
-      "/api/auth/signup",
-      {
-        first_name: payload.first_name,
-        last_name: payload.last_name,
-        email: payload.email,
-        password: payload.password,
-        role: ["DOCTOR"],
-      }
+  registrationBootstrap: async (): Promise<RegistrationBootstrap> => {
+    const { data } = await axiosInstance.get<ApiEnvelope<RegistrationBootstrap>>(
+      "/api/auth/registration/bootstrap"
     );
-    const session = unwrapApiData(data);
-    if (
-      !session ||
-      typeof session.access_token !== "string" ||
-      typeof session.refresh_token !== "string"
-    ) {
-      throw new Error("Signup response was incomplete. Please try again.");
-    }
-    return session;
+    return unwrapApiData(data);
   },
 
-  login: async (payload: LoginPayload): Promise<AuthSession> => {
-    const { data } = await axiosInstance.post<ApiEnvelope<AuthSession>>(
+  signUp: async (payload: SignUpPayload): Promise<AuthChallenge> => {
+    const { data } = await axiosInstance.post<ApiEnvelope<AuthChallenge>>(
+      "/api/auth/signup",
+      payload
+    );
+    return unwrapApiData(data);
+  },
+
+  verifySignup: async (
+    payload: VerifyChallengePayload
+  ): Promise<BrowserSession> => {
+    const { data } = await axiosInstance.post<ApiEnvelope<BrowserSession>>(
+      "/api/auth/browser/verify",
+      payload
+    );
+    return unwrapApiData(data);
+  },
+
+  resendSignup: async (challenge_id: string): Promise<AuthChallenge> => {
+    const { data } = await axiosInstance.post<ApiEnvelope<AuthChallenge>>(
+      "/api/auth/verify/resend",
+      { challenge_id }
+    );
+    return unwrapApiData(data);
+  },
+
+  login: async (payload: LoginPayload): Promise<LoginResult> => {
+    const { data } = await axiosInstance.post<ApiEnvelope<unknown>>(
       "/api/auth/login",
       payload
     );
-    return unwrapApiData(data);
+    const result = unwrapApiData(data);
+    if (isMfaChallenge(result)) return { kind: "mfa", mfa: result, nextStep: "mfa" };
+    if (isBrowserSession(result)) {
+      return { kind: "session", session: result, nextStep: "session" };
+    }
+    return {
+      kind: "challenge",
+      challenge: result as AuthChallenge,
+      nextStep: "challenge",
+    };
   },
 
-  verify: async (payload: VerifyEmailPayload): Promise<{ message: string }> => {
-    const { data } = await axiosInstance.post<ApiEnvelope<{ message: string }>>(
-      "/api/auth/verify",
+  verifyLogin: async (
+    payload: VerifyChallengePayload
+  ): Promise<LoginResult> => {
+    const { data } = await axiosInstance.post<ApiEnvelope<unknown>>(
+      "/api/auth/browser/login/verify",
+      payload
+    );
+    const result = unwrapApiData(data);
+    if (isMfaChallenge(result)) return { kind: "mfa", mfa: result, nextStep: "mfa" };
+    return { kind: "session", session: result as BrowserSession, nextStep: "session" };
+  },
+
+  verifyLoginMfa: async (payload: VerifyMfaPayload): Promise<BrowserSession> => {
+    const { data } = await axiosInstance.post<ApiEnvelope<BrowserSession>>(
+      "/api/auth/browser/login/mfa/verify",
       payload
     );
     return unwrapApiData(data);
   },
 
-  resendCode: async (payload: ResendCodePayload): Promise<void> => {
-    await axiosInstance.post("/api/auth/verify/resend", payload);
+  resendLogin: async (challenge_id: string): Promise<AuthChallenge> => {
+    const { data } = await axiosInstance.post<ApiEnvelope<AuthChallenge>>(
+      "/api/auth/login/resend",
+      { challenge_id }
+    );
+    return unwrapApiData(data);
   },
 
-  googleLogin: async (payload: GoogleLoginPayload): Promise<AuthSession> => {
-    const { data } = await axiosInstance.post<ApiEnvelope<AuthSession>>(
-      "/api/auth/google-login",
+  forgotPassword: async (email: string): Promise<AuthChallenge | null> => {
+    const { data } = await axiosInstance.post<ApiEnvelope<AuthChallenge | null>>(
+      "/api/auth/forgot-password",
+      { email }
+    );
+    return unwrapApiData(data);
+  },
+
+  resendForgotPassword: async (challenge_id: string): Promise<AuthChallenge> => {
+    const { data } = await axiosInstance.post<ApiEnvelope<AuthChallenge>>(
+      "/api/auth/forgot-password/resend",
+      { challenge_id }
+    );
+    return unwrapApiData(data);
+  },
+
+  resetPassword: async (payload: ResetPasswordPayload): Promise<void> => {
+    await axiosInstance.post("/api/auth/reset-password", payload);
+  },
+
+  googleTransaction: async (
+    payload: GoogleTransactionPayload
+  ): Promise<GoogleTransaction> => {
+    const { data } = await axiosInstance.post<ApiEnvelope<GoogleTransaction>>(
+      "/api/auth/oauth/google/transactions",
       payload
     );
     return unwrapApiData(data);
   },
 
-  me: async (): Promise<AuthUser> => {
-    const { data } =
-      await axiosInstance.get<ApiEnvelope<AuthUser>>("/api/auth/me");
+  completeGoogleOAuth: async (
+    payload: CompleteGoogleOAuthPayload
+  ): Promise<BrowserSession | AuthChallenge | MfaChallenge> => {
+    const { data } = await axiosInstance.post<ApiEnvelope<unknown>>(
+      "/api/auth/browser/oauth/google/complete",
+      payload
+    );
+    return unwrapApiData(data) as BrowserSession | AuthChallenge | MfaChallenge;
+  },
+
+  me: async (): Promise<AuthMe> => {
+    const { data } = await axiosInstance.get<ApiEnvelope<AuthMe>>(
+      "/api/auth/me"
+    );
     return unwrapApiData(data);
   },
 
-  logout: async (sessionId: string): Promise<void> => {
-    await axiosInstance.post("/api/auth/logout", { session_id: sessionId });
+  logout: async (): Promise<void> => {
+    await axiosInstance.post("/api/auth/browser/logout");
   },
 };
-
-export { deriveNameFromEmail };

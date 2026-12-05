@@ -45,7 +45,7 @@ export default function MpDashboardPage() {
   } = useProfessionalDashboard(dashboardDate);
   const verified =
     dashboard?.setup.verified ?? profileSetupStatus?.verified ?? false;
-  const displayName = formatDisplayName(user);
+  const displayName = formatDisplayName(user?.account_context.account);
   const todaysAppointments =
     dashboard?.todays_appointments.map(toTodayAppointment);
   const appointmentRequests =
