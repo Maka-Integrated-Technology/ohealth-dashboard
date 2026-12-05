@@ -4,6 +4,8 @@ import {
   clearAuthFlow,
   patchAuthFlow,
   readAuthFlow,
+  readFlowState,
+  writeFlowState,
 } from "~/lib/auth/flow-state";
 import { clearSession, setAccessToken } from "~/lib/auth/session";
 import { handleApiError } from "~/lib/utils/error-handler";
@@ -36,19 +38,14 @@ export function useSignUp() {
   const navigate = useNavigate();
 
   return useMutation({
-    mutationFn: (
-      payload: Partial<SignUpPayload> & { email: string; password: string }
-    ) =>
-      authApi.signUp({
-        account_intent: payload.account_intent ?? "healthcare_professional",
-        legal_document_versions: payload.legal_document_versions ?? {},
-        ...payload,
-      } as SignUpPayload),
+    mutationFn: (payload: SignUpPayload) => authApi.signUp(payload),
     onSuccess: (challenge: AuthChallenge, variables) => {
-      patchAuthFlow({
+      writeFlowState("signup", {
+        challengeId: challenge.challenge_id,
         email: variables.email,
-        intent: variables.account_intent ?? "healthcare_professional",
-        challenge,
+        intent: variables.intent,
+        deliveryTarget: challenge.email ?? variables.email,
+        resendAfterSeconds: challenge.resend_after_seconds,
       });
       void navigate("/verify-email");
     },
@@ -64,9 +61,11 @@ export function useLogin() {
     mutationFn: (payload: LoginPayload) => authApi.login(payload),
     onSuccess: async (result, variables) => {
       if (result.kind === "challenge") {
-        patchAuthFlow({
+        writeFlowState("login", {
+          challengeId: result.challenge.challenge_id,
           email: variables.email,
-          challenge: { ...result.challenge, challenge_kind: "login" },
+          deliveryTarget: result.challenge.email ?? variables.email,
+          resendAfterSeconds: result.challenge.resend_after_seconds,
         });
         void navigate("/verify-email");
         return;
@@ -93,8 +92,8 @@ export function useVerifyChallenge() {
 
   return useMutation({
     mutationFn: async (payload: VerifyChallengePayload) => {
-      const flow = readAuthFlow();
-      return flow.challenge?.challenge_kind === "login"
+      const flow = readFlowState();
+      return flow?.kind === "login"
         ? authApi.verifyLogin(payload)
         : {
             kind: "session" as const,
@@ -146,15 +145,22 @@ export function useVerifyEmail() {
 export function useResendCode() {
   return useMutation({
     mutationFn: async (payload: { email?: string; challenge_id?: string }) => {
-      const challengeId =
-        payload.challenge_id ?? readAuthFlow().challenge?.challenge_id;
+      const flowState = readFlowState();
+      const challengeId = payload.challenge_id ?? flowState?.challengeId;
       if (!challengeId) throw new Error("No active verification challenge.");
-      const flow = readAuthFlow();
       const challenge =
-        flow.challenge?.challenge_kind === "login"
+        flowState?.kind === "login"
           ? await authApi.resendLogin(challengeId)
           : await authApi.resendSignup(challengeId);
-      patchAuthFlow({ challenge });
+      if (flowState) {
+        writeFlowState(flowState.kind, {
+          ...flowState,
+          challengeId: challenge.challenge_id,
+          email: flowState.email ?? challenge.email,
+          deliveryTarget: challenge.email ?? flowState.deliveryTarget,
+          resendAfterSeconds: challenge.resend_after_seconds,
+        });
+      }
       return challenge;
     },
     onError: (error) => handleApiError(error),
@@ -195,7 +201,12 @@ export function useGoogleLogin() {
         return;
       }
       if ("challenge_id" in result) {
-        patchAuthFlow({ challenge: { ...result, challenge_kind: "oauth" } });
+        writeFlowState("oauth", {
+          challengeId: result.challenge_id,
+          deliveryTarget: result.email,
+          email: result.email,
+          resendAfterSeconds: result.resend_after_seconds,
+        });
         void navigate("/verify-email");
         return;
       }

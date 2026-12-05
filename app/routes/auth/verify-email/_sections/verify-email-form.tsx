@@ -1,9 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
-import { readAuthFlow, patchAuthFlow } from "~/lib/auth/flow-state";
+import { readAuthFlow } from "~/lib/auth/flow-state";
 import { useResendCode, useVerifyChallenge } from "~/features/auth/hooks";
+import { OtpInput } from "~/features/auth/otp-input";
 
 export function VerifyEmailForm() {
   const [flow, setFlow] = useState(() => readAuthFlow());
@@ -23,7 +23,7 @@ export function VerifyEmailForm() {
   function resendCode() {
     resend.mutate(
       { challenge_id: flow.challenge?.challenge_id },
-      { onSuccess: (challenge) => setFlow(patchAuthFlow({ challenge })) }
+      { onSuccess: () => setFlow(readAuthFlow()) }
     );
   }
 
@@ -58,17 +58,7 @@ export function VerifyEmailForm() {
         >
           Verification code
         </label>
-        <Input
-          id="verification-code"
-          required
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={digits}
-          onChange={(event) => setCode(event.target.value)}
-          className="h-14 rounded-xl text-center text-xl tracking-[0.35em]"
-          aria-describedby="verification-help"
-        />
+        <OtpInput value={digits} onChange={setCode} invalid={verify.isError} />
         <p id="verification-help" className="text-xs text-slate-500">
           Codes expire according to the server timer.
         </p>
