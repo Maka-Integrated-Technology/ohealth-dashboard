@@ -3,21 +3,25 @@ import axiosRetry from "axios-retry";
 import {
   clearSession,
   getAccessToken,
-  getRefreshToken,
-  saveSession,
+  setAccessToken,
 } from "~/lib/auth/session";
 import { ENV_CONFIG } from "~/lib/utils/constants";
 
+const BROWSER_CLIENT_HEADER = "X-OHealth-Client";
+const REFRESH_PATH = "/api/auth/browser/refresh";
+
 const axiosInstance = axios.create({
   baseURL: ENV_CONFIG.apiBaseUrl ?? "",
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
+    [BROWSER_CLIENT_HEADER]: "browser",
   },
   timeout: 10000,
 });
 
 axiosRetry(axiosInstance, {
-  retries: 3,
+  retries: 2,
   retryDelay: axiosRetry.exponentialDelay,
   retryCondition: (error) =>
     axiosRetry.isNetworkOrIdempotentRequestError(error),
@@ -25,47 +29,51 @@ axiosRetry(axiosInstance, {
 
 axiosInstance.interceptors.request.use((config) => {
   const token = getAccessToken();
-  if (token) {
-    config.headers.set("Authorization", `Bearer ${token}`);
-  }
+  if (token) config.headers.set("Authorization", `Bearer ${token}`);
+  config.headers.set(BROWSER_CLIENT_HEADER, "browser");
   return config;
 });
 
-// Single-flight refresh: concurrent 401s share one refresh call instead of
-// each firing their own. Resolves to the new access token, or null if
-// refresh is impossible or was itself rejected.
 let refreshPromise: Promise<string | null> | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
-  const refresh_token = getRefreshToken();
-  if (!refresh_token) return null;
-
   try {
-    // A bare axios call, not axiosInstance — the request interceptor would
-    // attach the (expired) access token and the response interceptor below
-    // would try to refresh again on a 401, looping.
-    const { data } = await axios.post(
-      `${ENV_CONFIG.apiBaseUrl ?? ""}/api/auth/refresh`,
-      { refresh_token }
+    const response = await axios.post(
+      `${ENV_CONFIG.apiBaseUrl ?? ""}${REFRESH_PATH}`,
+      undefined,
+      {
+        withCredentials: true,
+        headers: {
+          "Content-Type": "application/json",
+          [BROWSER_CLIENT_HEADER]: "browser",
+        },
+        timeout: 10000,
+      }
     );
-    const payload = data?.data ?? data;
-    const access = payload?.access_token as string | undefined;
-    const refresh = payload?.refresh_token as string | undefined;
-    const sessionId = payload?.session_id as string | undefined;
-
-    if (!access || !refresh) return null;
-
-    saveSession({ accessToken: access, refreshToken: refresh, sessionId });
-    return access;
+    const payload = response.data?.data ?? response.data;
+    const token = payload?.access_token;
+    if (typeof token !== "string" || token.length === 0) return null;
+    setAccessToken(token);
+    return token;
   } catch {
     return null;
   }
 }
 
-function handleAuthFailure() {
+function handleAuthFailure(): void {
   clearSession();
-  if (window.location.pathname !== "/login") {
-    window.location.href = "/login";
+  if (
+    typeof window !== "undefined" &&
+    ![
+      "/login",
+      "/sign-up",
+      "/verify-email",
+      "/mfa",
+      "/forgot-password",
+      "/reset-password",
+    ].some((path) => window.location.pathname.startsWith(path))
+  ) {
+    window.location.assign("/login");
   }
 }
 
@@ -76,7 +84,7 @@ axiosInstance.interceptors.response.use(
       (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
     const status = error.response?.status;
 
-    if (status !== 401 || !original) {
+    if (status !== 401 || !original || original.url?.includes(REFRESH_PATH)) {
       return Promise.reject(error);
     }
     if (original._retry) {
@@ -85,20 +93,16 @@ axiosInstance.interceptors.response.use(
     }
 
     original._retry = true;
-
-    if (!refreshPromise) {
-      refreshPromise = refreshAccessToken().finally(() => {
-        refreshPromise = null;
-      });
-    }
-    const newToken = await refreshPromise;
-
-    if (!newToken) {
+    refreshPromise ??= refreshAccessToken().finally(() => {
+      refreshPromise = null;
+    });
+    const token = await refreshPromise;
+    if (!token) {
       handleAuthFailure();
       return Promise.reject(error);
     }
 
-    original.headers.set("Authorization", `Bearer ${newToken}`);
+    original.headers.set("Authorization", `Bearer ${token}`);
     return axiosInstance(original);
   }
 );

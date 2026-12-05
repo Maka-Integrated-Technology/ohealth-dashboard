@@ -14,19 +14,18 @@ import { UserMenu } from "~/components/shared/user-menu";
 import { NotificationsDropdown } from "~/components/shared/notifications-dropdown";
 import { useLogout, useMe } from "~/features/auth/hooks";
 import { useProfileSetupStatus } from "~/features/profile-setup/hooks";
+import { AuthGate } from "~/components/auth/auth-gate";
 
 const MP_SIDEBAR_ITEMS = [
-  { label: "Dashboard", href: "/", icon: LayoutGrid },
-  { label: "Patients", href: "/patients", icon: Users },
-  { label: "Appointments", href: "/appointments", icon: Calendar },
-  { label: "Earnings", href: "/earnings", icon: Wallet },
-  { label: "Availability", href: "/availability", icon: CalendarClock },
-  { label: "Settings", href: "/settings", icon: Settings },
+  { label: "Dashboard", href: "/pro", icon: LayoutGrid },
+  { label: "Patients", href: "/pro/patients", icon: Users },
+  { label: "Appointments", href: "/pro/appointments", icon: Calendar },
+  { label: "Earnings", href: "/pro/earnings", icon: Wallet },
+  { label: "Availability", href: "/pro/availability", icon: CalendarClock },
+  { label: "Settings", href: "/pro/settings", icon: Settings },
 ];
 
 const HIDE_PORTAL_ROUTES = ["/appointments"];
-const AUTH_ROUTES = ["/sign-up", "/verify-email", "/login", "/onboarding"];
-
 function getDisplayName(
   user?: { first_name?: string | null; last_name?: string | null } | null
 ) {
@@ -52,9 +51,7 @@ function getInitials(displayName: string) {
 export default function MpDashboardLayout() {
   const location = useLocation();
   const isConsultRoute = location.pathname.includes("/consult");
-  const isAuthRoute = AUTH_ROUTES.some((path) =>
-    location.pathname.startsWith(path)
-  );
+  const isAuthRoute = false;
   const { data: profileSetupStatus } = useProfileSetupStatus(
     !isAuthRoute && !isConsultRoute
   );
@@ -71,7 +68,7 @@ export default function MpDashboardLayout() {
   );
 
   const verified = profileSetupStatus?.verified ?? false;
-  const displayName = getDisplayName(user);
+  const displayName = getDisplayName(user?.account_context.account);
 
   const rightSlotUI = (
     <div className="flex items-center gap-4">
@@ -97,10 +94,12 @@ export default function MpDashboardLayout() {
   );
 
   return (
-    <AppShell
-      portal={hidePortal ? undefined : "Dashboard"}
-      sidebarItems={MP_SIDEBAR_ITEMS}
-      rightSlot={rightSlotUI}
-    />
+    <AuthGate>
+      <AppShell
+        portal={hidePortal ? undefined : "Dashboard"}
+        sidebarItems={MP_SIDEBAR_ITEMS}
+        rightSlot={rightSlotUI}
+      />
+    </AuthGate>
   );
 }
