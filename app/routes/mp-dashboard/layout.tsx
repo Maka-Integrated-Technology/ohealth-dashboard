@@ -93,5 +93,13 @@ export default function MpDashboardLayout() {
     </div>
   );
 
-  return <AuthGate><AppShell portal={hidePortal ? undefined : "Dashboard"} sidebarItems={MP_SIDEBAR_ITEMS} rightSlot={rightSlotUI} /></AuthGate>;
+  return (
+    <AuthGate>
+      <AppShell
+        portal={hidePortal ? undefined : "Dashboard"}
+        sidebarItems={MP_SIDEBAR_ITEMS}
+        rightSlot={rightSlotUI}
+      />
+    </AuthGate>
+  );
 }

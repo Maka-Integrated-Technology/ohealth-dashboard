@@ -95,7 +95,10 @@ export interface GoogleTransactionPayload {
   consumer: "web";
   audience: string;
   operation: "signin" | "signup";
-  account_intent?: Extract<AccountIntent, "patient" | "healthcare_professional">;
+  account_intent?: Extract<
+    AccountIntent,
+    "patient" | "healthcare_professional"
+  >;
   legal_document_versions?: Record<string, string>;
 }
 

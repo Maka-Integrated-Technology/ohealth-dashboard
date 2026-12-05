@@ -35,9 +35,9 @@ function isBrowserSession(data: unknown): data is BrowserSession {
 
 export const authApi = {
   registrationBootstrap: async (): Promise<RegistrationBootstrap> => {
-    const { data } = await axiosInstance.get<ApiEnvelope<RegistrationBootstrap>>(
-      "/api/auth/registration/bootstrap"
-    );
+    const { data } = await axiosInstance.get<
+      ApiEnvelope<RegistrationBootstrap>
+    >("/api/auth/registration/bootstrap");
     return unwrapApiData(data);
   },
 
@@ -73,7 +73,8 @@ export const authApi = {
       payload
     );
     const result = unwrapApiData(data);
-    if (isMfaChallenge(result)) return { kind: "mfa", mfa: result, nextStep: "mfa" };
+    if (isMfaChallenge(result))
+      return { kind: "mfa", mfa: result, nextStep: "mfa" };
     if (isBrowserSession(result)) {
       return { kind: "session", session: result, nextStep: "session" };
     }
@@ -92,11 +93,18 @@ export const authApi = {
       payload
     );
     const result = unwrapApiData(data);
-    if (isMfaChallenge(result)) return { kind: "mfa", mfa: result, nextStep: "mfa" };
-    return { kind: "session", session: result as BrowserSession, nextStep: "session" };
+    if (isMfaChallenge(result))
+      return { kind: "mfa", mfa: result, nextStep: "mfa" };
+    return {
+      kind: "session",
+      session: result as BrowserSession,
+      nextStep: "session",
+    };
   },
 
-  verifyLoginMfa: async (payload: VerifyMfaPayload): Promise<BrowserSession> => {
+  verifyLoginMfa: async (
+    payload: VerifyMfaPayload
+  ): Promise<BrowserSession> => {
     const { data } = await axiosInstance.post<ApiEnvelope<BrowserSession>>(
       "/api/auth/browser/login/mfa/verify",
       payload
@@ -113,14 +121,15 @@ export const authApi = {
   },
 
   forgotPassword: async (email: string): Promise<AuthChallenge | null> => {
-    const { data } = await axiosInstance.post<ApiEnvelope<AuthChallenge | null>>(
-      "/api/auth/forgot-password",
-      { email }
-    );
+    const { data } = await axiosInstance.post<
+      ApiEnvelope<AuthChallenge | null>
+    >("/api/auth/forgot-password", { email });
     return unwrapApiData(data);
   },
 
-  resendForgotPassword: async (challenge_id: string): Promise<AuthChallenge> => {
+  resendForgotPassword: async (
+    challenge_id: string
+  ): Promise<AuthChallenge> => {
     const { data } = await axiosInstance.post<ApiEnvelope<AuthChallenge>>(
       "/api/auth/forgot-password/resend",
       { challenge_id }
@@ -153,9 +162,8 @@ export const authApi = {
   },
 
   me: async (): Promise<AuthMe> => {
-    const { data } = await axiosInstance.get<ApiEnvelope<AuthMe>>(
-      "/api/auth/me"
-    );
+    const { data } =
+      await axiosInstance.get<ApiEnvelope<AuthMe>>("/api/auth/me");
     return unwrapApiData(data);
   },
 

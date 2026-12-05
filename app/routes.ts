@@ -1,6 +1,15 @@
-import { index, prefix, route, type RouteConfig } from "@react-router/dev/routes";
+import {
+  index,
+  prefix,
+  route,
+  type RouteConfig,
+} from "@react-router/dev/routes";
 import { appRouterStyle, nextRoutes } from "rr-next-routes/react-router";
-const family = (folder: string, base: string) => prefix(base, nextRoutes({ ...appRouterStyle, folderName: `./routes/${folder}` }));
+const family = (folder: string, base: string) =>
+  prefix(
+    base,
+    nextRoutes({ ...appRouterStyle, folderName: `./routes/${folder}` })
+  );
 export default [
   index("routes/root-index.tsx"),
   route("login", "routes/auth/login/page.tsx"),
@@ -10,7 +19,9 @@ export default [
   route("reset-password", "routes/auth/recovery/reset-password-page.tsx"),
   route("account/no-access", "routes/account/no-access/page.tsx"),
   route("onboarding", "routes/onboarding/page.tsx"),
-  ...family("mp-dashboard", "/pro"), ...family("ph-dashboard", "/pharmacy"),
-  ...family("lb-dashboard", "/lab"), ...family("hospital-dashboard", "/hospital"),
+  ...family("mp-dashboard", "/pro"),
+  ...family("ph-dashboard", "/pharmacy"),
+  ...family("lb-dashboard", "/lab"),
+  ...family("hospital-dashboard", "/hospital"),
   route("patient", "routes/patient-home/page.tsx"),
 ] satisfies RouteConfig;

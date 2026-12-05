@@ -1,6 +1,10 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import axiosRetry from "axios-retry";
-import { clearSession, getAccessToken, setAccessToken } from "~/lib/auth/session";
+import {
+  clearSession,
+  getAccessToken,
+  setAccessToken,
+} from "~/lib/auth/session";
 import { ENV_CONFIG } from "~/lib/utils/constants";
 
 const BROWSER_CLIENT_HEADER = "X-OHealth-Client";
@@ -77,8 +81,7 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const original = error.config as
-      | (InternalAxiosRequestConfig & { _retry?: boolean })
-      | undefined;
+      (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
     const status = error.response?.status;
 
     if (status !== 401 || !original || original.url?.includes(REFRESH_PATH)) {

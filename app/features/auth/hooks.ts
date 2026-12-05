@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import { clearAuthFlow, patchAuthFlow, readAuthFlow } from "~/lib/auth/flow-state";
+import {
+  clearAuthFlow,
+  patchAuthFlow,
+  readAuthFlow,
+} from "~/lib/auth/flow-state";
 import { clearSession, setAccessToken } from "~/lib/auth/session";
 import { handleApiError } from "~/lib/utils/error-handler";
 import { QUERY_KEYS } from "~/lib/utils/query-keys";
@@ -32,7 +36,9 @@ export function useSignUp() {
   const navigate = useNavigate();
 
   return useMutation({
-    mutationFn: (payload: Partial<SignUpPayload> & { email: string; password: string }) =>
+    mutationFn: (
+      payload: Partial<SignUpPayload> & { email: string; password: string }
+    ) =>
       authApi.signUp({
         account_intent: payload.account_intent ?? "healthcare_professional",
         legal_document_versions: payload.legal_document_versions ?? {},
@@ -71,7 +77,11 @@ export function useLogin() {
         void navigate("/mfa");
         return;
       }
-      await finishAuthentication(result.session.access_token, queryClient, navigate);
+      await finishAuthentication(
+        result.session.access_token,
+        queryClient,
+        navigate
+      );
     },
     onError: (error) => handleApiError(error),
   });
@@ -99,7 +109,11 @@ export function useVerifyChallenge() {
         return;
       }
       if (result.kind !== "session") return;
-      await finishAuthentication(result.session.access_token, queryClient, navigate);
+      await finishAuthentication(
+        result.session.access_token,
+        queryClient,
+        navigate
+      );
     },
     onError: (error) => handleApiError(error),
   });
@@ -112,9 +126,18 @@ export function useVerifyEmail() {
   type MutationOptions = Parameters<typeof mutation.mutate>[1];
   return {
     ...mutation,
-    mutate: (payload: { email?: string; code: string; challenge_id?: string }, options?: MutationOptions) =>
+    mutate: (
+      payload: { email?: string; code: string; challenge_id?: string },
+      options?: MutationOptions
+    ) =>
       mutation.mutate(
-        { challenge_id: payload.challenge_id ?? readAuthFlow().challenge?.challenge_id ?? "", code: payload.code },
+        {
+          challenge_id:
+            payload.challenge_id ??
+            readAuthFlow().challenge?.challenge_id ??
+            "",
+          code: payload.code,
+        },
         options
       ),
   } as typeof mutation;
@@ -123,7 +146,8 @@ export function useVerifyEmail() {
 export function useResendCode() {
   return useMutation({
     mutationFn: async (payload: { email?: string; challenge_id?: string }) => {
-      const challengeId = payload.challenge_id ?? readAuthFlow().challenge?.challenge_id;
+      const challengeId =
+        payload.challenge_id ?? readAuthFlow().challenge?.challenge_id;
       if (!challengeId) throw new Error("No active verification challenge.");
       const flow = readAuthFlow();
       const challenge =
