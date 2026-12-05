@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL: string;
+  readonly VITE_ENABLE_MSW?: string;
   /**
    * Which dashboard surface to build/serve. Consumed at config time by
    * `app/routes.ts` to select the active route folder.
