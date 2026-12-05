@@ -10,7 +10,8 @@ dependencies:
 | API and Swagger docs | http://localhost:4005/docs |
 | Mailpit inbox | http://localhost:8025 |
 
-The Compose file expects the repositories to remain siblings:
+The root Compose file at `~/ohealth/docker-compose.local.yml` expects the
+repositories to remain siblings:
 
 ```text
 ~/ohealth/Ohealth-be
@@ -18,7 +19,7 @@ The Compose file expects the repositories to remain siblings:
 ~/ohealth/ohealth-web-clean
 ```
 
-From `ohealth-dashboard`, start everything with:
+From `~/ohealth`, start everything with:
 
 ```bash
 docker compose -f docker-compose.local.yml up --build
