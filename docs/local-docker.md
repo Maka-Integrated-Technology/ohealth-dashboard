@@ -3,12 +3,12 @@
 The local stack runs the three sibling applications together with their local
 dependencies:
 
-| Service | URL |
-| --- | --- |
-| Dashboard | http://localhost:5100 |
-| Marketing website | http://localhost:3004 |
+| Service              | URL                        |
+| -------------------- | -------------------------- |
+| Dashboard            | http://localhost:5100      |
+| Marketing website    | http://localhost:3004      |
 | API and Swagger docs | http://localhost:4005/docs |
-| Mailpit inbox | http://localhost:8025 |
+| Mailpit inbox        | http://localhost:8025      |
 
 The root Compose file at `~/ohealth/docker-compose.local.yml` expects the
 repositories to remain siblings:

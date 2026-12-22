@@ -198,6 +198,17 @@ export function SignUpForm() {
                 ? "Creating account…"
                 : "Continue"}
           </Button>
+          <p className="text-center text-xs leading-5 text-slate-500">
+            By signing up, you agree to our{" "}
+            <Link
+              to="/terms"
+              target="_blank"
+              className="font-semibold text-slate-700"
+            >
+              Terms and Conditions
+            </Link>{" "}
+            and Privacy Policy.
+          </p>
         </form>
       </section>
       {intent === "healthcare_professional" ? (
