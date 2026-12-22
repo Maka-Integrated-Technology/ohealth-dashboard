@@ -108,6 +108,19 @@ export const reviewsHandlers = [
     });
   }),
 
+  http.get("/api/professionals/:id/reviews", async () => {
+    await delay(MOCK_NETWORK_DELAY_MS);
+    return HttpResponse.json({
+      data: reviews.map((review) => ({
+        id: review.id,
+        reviewer_id: review.patientId,
+        rating: review.rating,
+        comment: review.comment,
+        created_at: new Date(review.date).toISOString(),
+      })),
+    });
+  }),
+
   http.post("/api/reviews/:id/respond", async ({ params, request }) => {
     await delay(MOCK_NETWORK_DELAY_MS);
     const body = (await request.json()) as { text: string };

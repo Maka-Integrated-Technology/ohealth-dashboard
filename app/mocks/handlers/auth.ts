@@ -70,17 +70,18 @@ export const authHandlers = [
     await delay(MOCK_DELAY_MS);
     return HttpResponse.json({
       data: {
-        supported_intents: [
-          "patient",
-          "healthcare_professional",
-          "pharmacy",
-          "laboratory",
-          "hospital",
+        intents: [
+          { intent: "patient", label: "Patient" },
+          {
+            intent: "healthcare_professional",
+            label: "Healthcare Professional",
+          },
+          { intent: "pharmacy", label: "Pharmacy" },
+          { intent: "laboratory", label: "Laboratory" },
+          { intent: "hospital", label: "Hospital" },
         ],
-        legal_documents: [
-          { key: "terms", version: "2026-01" },
-          { key: "privacy", version: "2026-01" },
-        ],
+        terms: { document_type: "terms", version: "2026-01" },
+        privacy: { document_type: "privacy", version: "2026-01" },
       },
     });
   }),

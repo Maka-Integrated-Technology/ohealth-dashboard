@@ -1,12 +1,25 @@
+import { format } from "date-fns";
 import { Star } from "lucide-react";
 import { Link } from "react-router";
 import { ChevronRight } from "lucide-react";
 import { Skeleton } from "~/components/ui/skeleton";
+import { useProfessionalDashboard } from "~/features/professional-dashboard/hooks";
 import { useReviews } from "~/features/reviews/hook";
 import { ReviewRow } from "../_sections/review-row";
 
 export default function ReviewsPage() {
-  const { data, isLoading, isError } = useReviews();
+  const {
+    data: dashboard,
+    isLoading: isDashboardLoading,
+    isError: isDashboardError,
+  } = useProfessionalDashboard(format(new Date(), "yyyy-MM-dd"));
+  const {
+    data,
+    isLoading: isReviewsLoading,
+    isError: isReviewsError,
+  } = useReviews(dashboard?.profile.id);
+  const isLoading = isDashboardLoading || isReviewsLoading;
+  const isError = isDashboardError || isReviewsError;
 
   return (
     <div className="bg-background min-h-screen p-6 lg:p-8">

@@ -54,7 +54,7 @@ while IFS= read -r -d '' config_file; do
     fail "Configuration file $config_file is unexpectedly large (${config_size} bytes)."
   fi
 
-  if grep -Pq '[ \t]{120,}\S' "$config_file"; then
+  if grep -Eq '[[:blank:]]{120,}[^[:space:]]' "$config_file"; then
     fail "Long hidden-whitespace run detected in $config_file."
   fi
 

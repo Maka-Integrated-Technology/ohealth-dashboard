@@ -1,0 +1,148 @@
+# Local OHealth stack. Run from this repository with:
+#   docker compose -f docker-compose.local.yml up --build
+#
+# User-facing ports:
+#   Dashboard:  http://localhost:5100
+#   Website:    http://localhost:3004
+#   API/docs:   http://localhost:4005/docs
+#   Mailpit:    http://localhost:8025
+#
+# This file assumes the sibling layout ~/ohealth/{Ohealth-be,ohealth-web-clean,ohealth-dashboard}.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ohealth
+      POSTGRES_PASSWORD: ohealth-local
+      POSTGRES_DB: ohealth
+    ports:
+      - "5434:5432"
+    volumes:
+      - ohealth-local-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ohealth -d ohealth"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  migrate:
+    build:
+      context: ../Ohealth-be
+      target: runner
+    environment: &backend-environment
+      NODE_ENV: development
+      PORT: "3000"
+      DATABASE_URL: postgresql://ohealth:ohealth-local@postgres:5432/ohealth
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ohealth
+      DB_PASS: ohealth-local
+      DB_NAME: ohealth
+      DB_SSL: "false"
+      JWT_SECRET: ohealth-local-jwt-secret-change-me
+      JWT_REFRESH_SECRET: ohealth-local-refresh-secret-change-me
+      TOKEN_ACCESS_DURATION: 15m
+      TOKEN_REFRESH_DURATION: 7d
+      HASH_SALT: "10"
+      AUTH_CHALLENGE_PEPPER: ohealth-local-auth-challenge-pepper-change-me
+      AUTH_CHALLENGE_DELIVERY_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      AUTH_CHALLENGE_FLOWS_ENABLED: "true"
+      AUTH_BROWSER_SESSION_ENABLED: "true"
+      AUTH_RECOVERY_CONTINUATION_URL: https://localhost:5100/reset-password
+      REGISTRATION_TERMS_VERSION: local-2026-01
+      REGISTRATION_PRIVACY_VERSION: local-2026-01
+      REGISTRATION_IDEMPOTENCY_PEPPER: ohealth-local-registration-pepper-change-me
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      MAIL_FROM_ADDRESS: no-reply@ohealth.local
+      MAIL_FROM_NAME: OHealth Local
+      FRONTEND_URL: http://localhost:5100
+      CORS_ORIGINS: http://localhost:5100,http://localhost:3004
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["npm", "run", "migration:run:prod"]
+    restart: "no"
+
+  auth-worker:
+    build:
+      context: ../Ohealth-be
+      dockerfile: deploy/auth-challenge-worker/Dockerfile
+    environment: *backend-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command:
+      - npm
+      - run
+      - auth-challenge-delivery:dispatch
+      - --
+      - --continuous
+      - --batch-size=10
+      - --interval-seconds=5
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const fs=require('node:fs');const p='/tmp/ohealth-challenge-worker-heartbeat';process.exit(fs.existsSync(p)&&Date.now()-fs.statSync(p).mtimeMs<30000?0:1)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  api:
+    build:
+      context: ../Ohealth-be
+      target: runner
+    environment: *backend-environment
+    ports:
+      - "4005:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      auth-worker:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - node -e "require('http').get('http://127.0.0.1:3000/health',r=>process.exit(r.statusCode<400?0:1)).on('error',()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  dashboard:
+    build:
+      context: .
+      args:
+        VITE_API_BASE_URL: http://localhost:4005
+        VITE_ENABLE_MSW: "false"
+        VITE_ROUTE: mp-dashboard
+    ports:
+      - "5100:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  website:
+    build:
+      context: ../ohealth-web-clean
+      dockerfile: Dockerfile.local
+    ports:
+      - "3004:3000"
+    environment:
+      NODE_ENV: production
+
+volumes:
+  ohealth-local-postgres:
