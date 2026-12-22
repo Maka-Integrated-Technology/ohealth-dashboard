@@ -13,6 +13,7 @@ for (const name of [
   "HTMLElement",
   "HTMLInputElement",
   "Event",
+  "EventTarget",
   "Node",
 ])
   Object.defineProperty(globalThis, name, {

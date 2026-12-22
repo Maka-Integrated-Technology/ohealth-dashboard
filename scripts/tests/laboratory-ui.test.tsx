@@ -17,6 +17,7 @@ for (const name of [
   "HTMLButtonElement",
   "HTMLFormElement",
   "Event",
+  "EventTarget",
   "MouseEvent",
   "MutationObserver",
   "Node",
@@ -95,7 +96,7 @@ test("catalogue Add Test dialog validates and submits a new preview test", async
   });
   fireEvent.submit(form);
   await waitFor(() =>
-    assert.equal(screen.queryByRole("dialog", { name: "Add Test" }), null)
+    assert.ok(!screen.queryByRole("dialog", { name: "Add Test" }))
   );
   assert.ok(screen.getByText("Preview Electrolyte Panel"));
 });
@@ -168,7 +169,7 @@ test("operating hours accepts the valid initial schedule and displays the save c
       /Operating hours saved in this preview only/
     )
   );
-  assert.equal(within(panel).queryByRole("alert"), null);
+  assert.ok(!within(panel).queryByRole("alert"));
 });
 
 test("operating hours rejects an invalid time range without displaying a save confirmation", async () => {

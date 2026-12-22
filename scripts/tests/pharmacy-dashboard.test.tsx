@@ -23,6 +23,7 @@ for (const name of [
   "HTMLButtonElement",
   "HTMLFormElement",
   "Event",
+  "EventTarget",
   "CustomEvent",
   "MouseEvent",
   "PointerEvent",
