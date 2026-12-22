@@ -4,7 +4,16 @@ import { HydratedRouter } from "react-router/dom";
 
 async function enableMocking() {
   // Only runs in the browser, never on the server
-  if (import.meta.env.DEV) {
+  // Preview builds have no backend deployment. Keep the browser flow usable
+  // there when no API origin is configured, while production builds with an
+  // explicit API origin continue to use the real service.
+  const shouldMock =
+    import.meta.env.DEV ||
+    import.meta.env.VITE_ENABLE_MSW === "true" ||
+    !import.meta.env.VITE_API_BASE_URL ||
+    (typeof window !== "undefined" &&
+      window.location.hostname.endsWith(".pages.dev"));
+  if (shouldMock) {
     const { worker } = await import("./mocks/browser");
     await worker.start({ onUnhandledRequest: "bypass" });
   }

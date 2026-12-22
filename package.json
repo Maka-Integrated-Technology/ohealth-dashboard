@@ -25,7 +25,8 @@
     "build:hs": "cross-env VITE_ROUTE=hs react-router build",
     "dev:hs": "cross-env VITE_ROUTE=hs react-router dev -p 5103",
     "test:hospital": "node --test scripts/tests/hospital-preview.test.mjs",
-    "test:route-resolver": "tsx --test scripts/tests/resolve-post-auth-route.test.ts"
+    "test:route-resolver": "tsx --test scripts/tests/resolve-post-auth-route.test.ts",
+    "test:otp-input": "tsx --test scripts/tests/otp-input.test.tsx"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.8",

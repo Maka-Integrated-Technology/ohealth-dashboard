@@ -49,25 +49,48 @@ export type OAuthResult =
   | { kind: "session"; session: BrowserSession };
 
 export interface RegistrationBootstrap {
-  supported_intents: AccountIntent[];
-  legal_documents: Array<{
-    key: string;
-    version: string;
-    title?: string;
-    url?: string;
+  intents: Array<{
+    intent: AccountIntent;
+    label: string;
   }>;
+  terms: {
+    document_type: "terms";
+    version: string;
+  };
+  privacy: {
+    document_type: "privacy";
+    version: string;
+  };
 }
 
-export interface SignUpPayload {
+interface CommonSignUpPayload {
   email: string;
   password: string;
-  account_intent: AccountIntent;
-  legal_document_versions: Record<string, string>;
-  first_name?: string;
-  last_name?: string;
-  organization_name?: string;
-  organization_type?: OrganizationType;
+  first_name: string;
+  last_name: string;
+  accepted_terms_version: string;
+  accepted_privacy_version: string;
 }
+
+export type PersonaSignUpPayload = CommonSignUpPayload & {
+  intent: "patient" | "healthcare_professional";
+};
+
+export type OrganizationSignUpPayload = CommonSignUpPayload & {
+  intent: OrganizationType;
+  organization: {
+    name: string;
+    registration_number: string;
+    location: string;
+    contact_email: string;
+    contact_phone?: string;
+  };
+};
+
+export type SignUpPayload = PersonaSignUpPayload | OrganizationSignUpPayload;
+
+// Temporary compatibility alias for modules still importing the newer name.
+export type SignupPayload = SignUpPayload;
 
 export interface LoginPayload {
   email: string;
