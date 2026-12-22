@@ -569,6 +569,28 @@ export const appointmentHandlers = [
     return HttpResponse.json(detail);
   }),
 
+  http.post("/api/appointments/:id/reschedule", async ({ params, request }) => {
+    await delay(MOCK_NETWORK_DELAY_MS);
+    const { startsAt } = (await request.json()) as { startsAt: string };
+    const appointment = appointments.find((apt) => apt.id === params.id);
+    if (appointment) {
+      const length =
+        Date.parse(appointment.endsAt) - Date.parse(appointment.startsAt);
+      appointment.startsAt = startsAt;
+      appointment.endsAt = new Date(
+        Date.parse(startsAt) + length
+      ).toISOString();
+    }
+    return HttpResponse.json({ success: true });
+  }),
+
+  ...["prescriptions", "lab-requests", "follow-ups"].map((kind) =>
+    http.post(`/api/appointments/:id/${kind}`, async () => {
+      await delay(MOCK_NETWORK_DELAY_MS);
+      return HttpResponse.json({ success: true });
+    })
+  ),
+
   http.post("/api/appointments/:id/complete", async ({ params }) => {
     await delay(MOCK_NETWORK_DELAY_MS);
     const appointment = appointments.find((apt) => apt.id === params.id);

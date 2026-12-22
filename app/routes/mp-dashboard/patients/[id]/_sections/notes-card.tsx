@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { NotebookPen, ArrowRight, Pencil } from "lucide-react";
 import { Empty } from "~/components/ui/empty";
+import { NoteDialog } from "~/features/patients/note-dialog";
 import type { PatientNote } from "~/features/patients/types";
 
 interface NotesCardProps {
@@ -11,6 +13,7 @@ interface NotesCardProps {
 const PREVIEW_COUNT = 3;
 
 export function NotesCard({ patientId, notes }: NotesCardProps) {
+  const [editing, setEditing] = useState<PatientNote | null>(null);
   const preview = notes.slice(0, PREVIEW_COUNT);
 
   return (
@@ -24,7 +27,7 @@ export function NotesCard({ patientId, notes }: NotesCardProps) {
         </div>
         {notes.length > 0 && (
           <Link
-            to={`/patients/${patientId}/notes`}
+            to={`/pro/patients/${patientId}/notes`}
             className="text-primary flex items-center gap-1 text-sm font-medium hover:underline"
           >
             View all {notes.length} Notes
@@ -54,6 +57,7 @@ export function NotesCard({ patientId, notes }: NotesCardProps) {
               </div>
               <button
                 type="button"
+                onClick={() => setEditing(note)}
                 className="text-primary flex shrink-0 items-center gap-1 text-xs font-medium hover:underline"
               >
                 <Pencil className="size-3" />
@@ -62,6 +66,13 @@ export function NotesCard({ patientId, notes }: NotesCardProps) {
             </div>
           ))}
         </div>
+      )}
+      {editing && (
+        <NoteDialog
+          patientId={patientId}
+          note={editing}
+          onClose={() => setEditing(null)}
+        />
       )}
     </div>
   );

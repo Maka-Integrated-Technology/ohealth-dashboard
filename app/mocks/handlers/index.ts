@@ -7,6 +7,9 @@ import { chatHandlers } from "./chat";
 import { patientsHandlers } from "./patients";
 import { availabilityHandlers } from "./availability";
 import { authHandlers } from "./auth";
+import { accountHandlers } from "./account";
+import { pharmacyHandlers } from "./pharmacy";
+import { verificationHandlers } from "./verification";
 
 export const handlers = [
   ...appointmentHandlers,
@@ -18,4 +21,7 @@ export const handlers = [
   ...patientsHandlers,
   ...availabilityHandlers,
   ...authHandlers,
+  ...accountHandlers,
+  ...pharmacyHandlers,
+  ...verificationHandlers,
 ];

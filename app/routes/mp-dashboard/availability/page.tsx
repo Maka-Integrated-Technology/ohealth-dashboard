@@ -96,7 +96,7 @@ export default function AvailabilityPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-4.0625rem)] overflow-hidden p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6">
         <h1 className="text-foreground text-2xl font-bold">Availability</h1>
         <p className="text-muted-foreground text-sm">
@@ -133,17 +133,31 @@ export default function AvailabilityPage() {
             <p className="text-muted-foreground mt-1 text-sm">
               Set your schedule so patients can start booking appointments.
             </p>
-            <Button className="mt-4">Create Schedule</Button>
+            <Button
+              className="mt-4"
+              onClick={() =>
+                setEditingDay(
+                  schedule?.days[0] ?? {
+                    day: "Mon",
+                    available: true,
+                    periods: [],
+                  }
+                )
+              }
+            >
+              Create Schedule
+            </Button>
           </div>
         )}
 
         {!isLoading && !isError && !isEmpty && schedule && (
           <div className="flex flex-col gap-6 lg:flex-row">
-            <div className="flex-1">
-              <div className="mb-4 flex items-center justify-between">
+            <div className="min-w-0 flex-1">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
+                    aria-label="Previous week"
                     onClick={handlePrevWeek}
                     className="text-muted-foreground hover:text-foreground"
                   >
@@ -154,6 +168,7 @@ export default function AvailabilityPage() {
                   </span>
                   <button
                     type="button"
+                    aria-label="Next week"
                     onClick={handleNextWeek}
                     className="text-muted-foreground hover:text-foreground"
                   >

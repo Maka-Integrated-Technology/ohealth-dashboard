@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { Link } from "react-router";
 import {
   Dialog,
   DialogContent,
@@ -45,7 +46,7 @@ export function ProfileSetupModal({
             Complete Profile Setup
           </DialogTitle>
           <DialogDescription className="text-center">
-            Complete your profile start connecting with patients and growing
+            Complete your profile to start connecting with patients and growing
             your practice.
           </DialogDescription>
         </DialogHeader>
@@ -64,10 +65,19 @@ export function ProfileSetupModal({
                 </span>
                 {done ? (
                   <Check className="size-4 text-green-600" />
+                ) : item.key === "verified" ? (
+                  <span className="text-muted-foreground">In review</span>
                 ) : (
-                  <button className="text-primary text-sm font-medium hover:underline">
+                  <Link
+                    to={
+                      item.key === "availabilitySet"
+                        ? "/pro/availability"
+                        : "/pro/settings"
+                    }
+                    className="text-primary text-sm font-medium hover:underline"
+                  >
                     Setup →
-                  </button>
+                  </Link>
                 )}
               </li>
             );

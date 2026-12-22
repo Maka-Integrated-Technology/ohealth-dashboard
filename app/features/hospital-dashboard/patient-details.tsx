@@ -36,7 +36,7 @@ function EmptyPreview({ label }: { label: string }) {
         No {label} available in this preview
       </p>
       <p className="mt-2 text-sm text-[#62748e]">
-        Only the John Doe sample patient has detailed Figma preview records.
+        Detailed records are not available for this patient yet.
       </p>
     </div>
   );
@@ -58,7 +58,7 @@ export default function HospitalPatientDetails({
     param === "documents"
       ? param
       : "overview";
-  const isFigmaSample = patient.patient === "John Doe";
+  const isDetailedSample = patient.patient === "John Doe";
   const [age = "", gender = ""] = patient.detail.split(" · ");
   const ageText = age.endsWith("y") ? age.slice(0, -1) + " years" : age;
 
@@ -96,7 +96,7 @@ export default function HospitalPatientDetails({
             </h2>
             <p className="mt-1 text-[14px] leading-6 text-[#62748e] sm:text-[17px]">
               {ageText} · {gender}
-              {isFigmaSample ? (
+              {isDetailedSample ? (
                 <>
                   {" "}
                   · Blood type:{" "}
@@ -104,14 +104,14 @@ export default function HospitalPatientDetails({
                 </>
               ) : null}
             </p>
-            {isFigmaSample ? (
+            {isDetailedSample ? (
               <p className="mt-3 inline-flex items-center gap-2 text-[13px] font-medium text-[#2970ff] sm:text-[15px]">
                 <CalendarDays className="size-4" />
                 Next: {patient.nextAppointment}
               </p>
             ) : null}
           </div>
-          {isFigmaSample ? (
+          {isDetailedSample ? (
             <div className="text-right">
               <p className="text-[14px] text-[#6c737f]">Last visit</p>
               <p className="mt-1 text-[13px] font-medium text-[#1f2a37] sm:text-[15px]">
@@ -142,7 +142,7 @@ export default function HospitalPatientDetails({
               >
                 <Icon className="size-4" />
                 {tab.label}
-                {"count" in tab && isFigmaSample ? (
+                {"count" in tab && isDetailedSample ? (
                   <span className="rounded-full bg-[#e2e8f0] px-[7px] py-[2px] text-xs text-[#62748e]">
                     {tab.count}
                   </span>
@@ -165,14 +165,14 @@ export default function HospitalPatientDetails({
                   ["Full Name", patient.patient],
                   ["Age", ageText || "Not available"],
                   ["Gender", gender || "Not available"],
-                  ["Blood Type", isFigmaSample ? "A+" : "Not available"],
+                  ["Blood Type", isDetailedSample ? "A+" : "Not available"],
                   [
                     "Phone",
-                    isFigmaSample ? "+1 (555) 234-5678" : "Not available",
+                    isDetailedSample ? "+1 (555) 234-5678" : "Not available",
                   ],
                   [
                     "Email",
-                    isFigmaSample ? "john.doe@email.com" : "Not available",
+                    isDetailedSample ? "john.doe@email.com" : "Not available",
                   ],
                 ].map(([label, value]) => (
                   <div
@@ -195,10 +195,10 @@ export default function HospitalPatientDetails({
               </h3>
               <div className="mt-5 grid grid-cols-2 gap-[14px]">
                 {[
-                  ["Total Visits", isFigmaSample ? "2" : "—"],
-                  ["Completed", isFigmaSample ? "0" : "—"],
-                  ["Upcoming", isFigmaSample ? "2" : "—"],
-                  ["Cancelled", isFigmaSample ? "0" : "—"],
+                  ["Total Visits", isDetailedSample ? "2" : "—"],
+                  ["Completed", isDetailedSample ? "0" : "—"],
+                  ["Upcoming", isDetailedSample ? "2" : "—"],
+                  ["Cancelled", isDetailedSample ? "0" : "—"],
                 ].map(([label, value]) => (
                   <div
                     className="rounded-[14px] bg-[#f8fafc] p-[14px] text-center"
@@ -213,7 +213,7 @@ export default function HospitalPatientDetails({
               </div>
             </section>
           </div>
-        ) : !isFigmaSample ? (
+        ) : !isDetailedSample ? (
           <EmptyPreview
             label={
               tabs.find((tab) => tab.id === activeTab)?.label.toLowerCase() ??

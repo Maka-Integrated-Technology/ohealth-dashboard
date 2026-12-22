@@ -9,7 +9,6 @@ export { DocumentUpload } from "~/components/onboarding/document-upload";
 export { OnboardingProgress } from "~/components/onboarding/onboarding-progress";
 export { OnboardingShell } from "~/components/onboarding/onboarding-shell";
 export { SpecializationSelect } from "~/components/onboarding/specialization-select";
-export { StepZeroAccountType } from "~/components/onboarding/step-zero-account-type";
 export { StepOneAccount } from "~/components/onboarding/step-one-account";
 export { StepTwoPractice } from "~/components/onboarding/step-two-practice";
 export { StepThreeVerification } from "~/components/onboarding/step-three-verification";

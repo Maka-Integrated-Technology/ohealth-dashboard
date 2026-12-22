@@ -1,7 +1,11 @@
+import { useState } from "react";
+import { Link } from "react-router";
 import { format } from "date-fns";
-import { CalendarDays, Check, Clock, Pencil, X } from "lucide-react";
+import { CalendarDays, Check, Clock, X } from "lucide-react";
 import { Avatar, AvatarFallback } from "~/components/ui/avatar";
 import { Dialog, DialogContent, DialogTitle } from "~/components/ui/dialog";
+import { Button } from "~/components/ui/button";
+import { RescheduleDialog } from "~/features/appointments/reschedule-dialog";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import { cn } from "~/lib/utils/helpers";
 import type {
@@ -60,17 +64,10 @@ function PatientDetailsGrid({
 function ConsultationSummaryCard({ summary }: { summary: string }) {
   return (
     <div className="border-border bg-muted/30 rounded-xl border p-4">
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2">
         <p className="text-foreground text-sm font-medium">
           Last Consultation Summary
         </p>
-        <button
-          type="button"
-          className="flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
-        >
-          <Pencil className="h-3 w-3" />
-          Edit
-        </button>
       </div>
       <p className="text-muted-foreground text-sm leading-relaxed">{summary}</p>
     </div>
@@ -86,6 +83,7 @@ export function TodayAppointmentDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const [rescheduling, setRescheduling] = useState(false);
   if (!appointment) return null;
 
   const countdown = getCountdownText(appointment.startsAt);
@@ -142,20 +140,27 @@ export function TodayAppointmentDialog({
         </div>
 
         <div className="border-border flex gap-3 border-t px-6 py-4">
-          <button
-            type="button"
-            className="border-border bg-background text-foreground hover:bg-muted flex-1 rounded-lg border px-4 py-2.5 text-sm font-semibold transition-colors"
+          <Button
+            variant="outline"
+            className="h-10 flex-1"
+            onClick={() => setRescheduling(true)}
           >
             Reschedule
-          </button>
-          <button
-            type="button"
-            className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
-          >
-            Join Consultation
-          </button>
+          </Button>
+          <Button asChild className="h-10 flex-1">
+            <Link to={`/pro/appointments/${appointment.id}/consult`}>
+              Join Consultation
+            </Link>
+          </Button>
         </div>
       </DialogContent>
+      {rescheduling && (
+        <RescheduleDialog
+          appointment={appointment}
+          onClose={() => setRescheduling(false)}
+          onRescheduled={() => onOpenChange(false)}
+        />
+      )}
     </Dialog>
   );
 }
@@ -169,6 +174,7 @@ export function NextAppointmentDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const [rescheduling, setRescheduling] = useState(false);
   if (!appointment) return null;
 
   const countdown = getCountdownText(appointment.startsAt);
@@ -219,20 +225,27 @@ export function NextAppointmentDialog({
         </div>
 
         <div className="border-border flex gap-3 border-t px-6 py-4">
-          <button
-            type="button"
-            className="border-border bg-background text-foreground hover:bg-muted flex-1 rounded-lg border px-4 py-2.5 text-sm font-semibold transition-colors"
+          <Button
+            variant="outline"
+            className="h-10 flex-1"
+            onClick={() => setRescheduling(true)}
           >
             Reschedule
-          </button>
-          <button
-            type="button"
-            className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
-          >
-            Join Consultation
-          </button>
+          </Button>
+          <Button asChild className="h-10 flex-1">
+            <Link to={`/pro/appointments/${appointment.id}/consult`}>
+              Join Consultation
+            </Link>
+          </Button>
         </div>
       </DialogContent>
+      {rescheduling && (
+        <RescheduleDialog
+          appointment={appointment}
+          onClose={() => setRescheduling(false)}
+          onRescheduled={() => onOpenChange(false)}
+        />
+      )}
     </Dialog>
   );
 }

@@ -20,13 +20,12 @@ async function loadTs(path) {
   );
 }
 
-const [state, staff, catalogue, bookings, results, auth] = await Promise.all([
+const [state, staff, catalogue, bookings, results] = await Promise.all([
   loadTs("laboratory-dashboard/laboratory-list-state.ts"),
   loadTs("laboratory-dashboard/laboratory-staff-data.ts"),
   loadTs("laboratory-dashboard/laboratory-catalogue-data.ts"),
   loadTs("laboratory-dashboard/laboratory-bookings-data.ts"),
   loadTs("laboratory-dashboard/laboratory-results-data.ts"),
-  loadTs("laboratory-auth/laboratory-registration-flow.ts"),
 ]);
 
 test("laboratory searches survive refresh and remove empty/default params", () => {
@@ -170,38 +169,4 @@ test("notification read helper is idempotent and doesn't mutate original list", 
     [true, true]
   );
   assert.equal(state.labWithNotificationRead(next, "n1")[0].unread, false);
-});
-
-test("onboarding stage progression stays sequential without calling a backend", () => {
-  assert.equal(auth.nextLabRegistrationStep(1), 2);
-  assert.equal(auth.nextLabRegistrationStep(2), 3);
-  assert.equal(auth.nextLabRegistrationStep(3), "review");
-});
-
-test("administrator onboarding rejects short and mismatched passwords", () => {
-  assert.match(
-    auth.labAdministratorPasswordError({
-      password: "123",
-      confirmPassword: "123",
-    }),
-    /at least 8/
-  );
-  assert.match(
-    auth.labAdministratorPasswordError({
-      password: "verysecure",
-      confirmPassword: "different",
-    }),
-    /do not match/
-  );
-  assert.equal(
-    auth.labAdministratorPasswordError({
-      password: "verysecure",
-      confirmPassword: "verysecure",
-    }),
-    null
-  );
-  assert.equal(
-    auth.labAdministratorPasswordError({ password: "", confirmPassword: "" }),
-    null
-  );
 });

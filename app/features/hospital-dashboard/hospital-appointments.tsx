@@ -494,8 +494,7 @@ export default function HospitalAppointments({
       <p className="mt-4 flex items-center gap-2 text-xs text-[#9da4ae]">
         <CalendarDays className="size-4" />
         <Clock3 className="size-4" />
-        Only eight Figma example appointments have been loaded; no live bookings
-        are shown.
+        Sample appointments. Live bookings are not connected yet.
       </p>
       {selected ? (
         <AppointmentDrawer

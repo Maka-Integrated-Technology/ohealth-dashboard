@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  canAccessBase,
   listContextOptions,
   resolvePostAuthRoute,
 } from "../../app/features/auth/resolve-post-auth-route";
@@ -60,7 +61,52 @@ test("approved organization routes to its home", () =>
     ).path,
     "/pharmacy"
   ));
-test("professional needs verification and setup", () =>
+function organization(
+  status: AccountContext["memberships"][number]["organization_verification_status"]
+) {
+  return ctx({
+    memberships: [
+      {
+        organization_id: "o",
+        organization_type: "laboratory",
+        organization_name: "L",
+        organization_verification_status: status,
+        organization_is_active: true,
+        role: "owner",
+        status: "active",
+        permission_overrides: [],
+      },
+    ],
+  });
+}
+test("organization uploads documents before reaching its home", () =>
+  assert.equal(
+    resolvePostAuthRoute(organization("pending")).path,
+    "/onboarding"
+  ));
+for (const status of ["submitted", "under_review", "rejected"] as const)
+  test(`${status} organization routes to its home status page`, () =>
+    assert.equal(resolvePostAuthRoute(organization(status)).path, "/lab"));
+for (const status of ["pending", "rejected", "verified"] as const)
+  test(`${status} professional routes to the dashboard`, () =>
+    assert.equal(
+      resolvePostAuthRoute(
+        ctx({
+          personas: [{ type: "healthcare_professional", is_active: true }],
+          professional: {
+            verification_status: status,
+            profile_setup_completed: false,
+            is_active: true,
+          },
+        })
+      ).path,
+      "/pro"
+    ));
+test("a role only opens its own area", () => {
+  assert.equal(canAccessBase(organization("approved"), "/lab"), true);
+  assert.equal(canAccessBase(organization("approved"), "/pro"), false);
+});
+test("professional without a profile starts onboarding", () =>
   assert.equal(
     resolvePostAuthRoute(
       ctx({ personas: [{ type: "healthcare_professional", is_active: true }] })

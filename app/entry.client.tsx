@@ -13,8 +13,9 @@ const shouldMock =
 async function enableMocking() {
   if (!shouldMock) return;
   try {
-    const { worker } = await import("./mocks/browser");
+    const { keepWorkerAwake, worker } = await import("./mocks/browser");
     await worker.start({ onUnhandledRequest: "bypass" });
+    keepWorkerAwake();
   } catch (error) {
     // Render anyway: a browser that blocks service workers would otherwise be
     // left on a blank page.

@@ -1,3 +1,6 @@
+import { useOrganization } from "~/features/auth/use-organization";
+import { format } from "date-fns";
+import { getGreeting } from "~/lib/utils/format";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { labListParams, labParam } from "./laboratory-list-state";
@@ -322,6 +325,7 @@ function CategoryChart() {
 }
 
 export default function LaboratoryDashboard() {
+  const { name } = useOrganization("laboratory");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const search = labParam(params, "q");
@@ -353,10 +357,10 @@ export default function LaboratoryDashboard() {
       <div className="px-[15px] pt-[20px] pb-10 sm:px-[32px] sm:pt-[29px] sm:pb-14 lg:pr-[60px] lg:pl-[43px]">
         <div>
           <h1 className="text-[21px] leading-[29px] font-semibold tracking-[-0.4px] text-[#202b3a] sm:text-[25px] sm:leading-[33px] sm:tracking-[-0.55px]">
-            Good afternoon, MedCore Diagnostics
+            {getGreeting()}, {name}
           </h1>
           <p className="mt-[1px] text-[13px] leading-[20px] text-[#525e6d] sm:text-[15px] sm:leading-[23px]">
-            Saturday, 13 september
+            {format(new Date(), "EEEE, d MMMM")}
           </p>
         </div>
         <div className="mt-[24px] grid grid-cols-1 gap-x-[12px] gap-y-[12px] min-[360px]:grid-cols-2 sm:mt-[41px] sm:grid-cols-2 sm:gap-x-[18px] sm:gap-y-[19px] lg:grid-cols-4">
@@ -373,7 +377,7 @@ export default function LaboratoryDashboard() {
               </h2>
               <button
                 type="button"
-                onClick={() => navigate("/test-bookings")}
+                onClick={() => navigate("/lab/test-bookings")}
                 className="inline-flex items-center gap-1 text-[11px] text-[#2466ff] hover:underline"
               >
                 View all <ArrowRight className="size-[12px]" />

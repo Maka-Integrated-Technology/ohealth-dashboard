@@ -105,7 +105,6 @@ export interface VerifyChallengePayload {
 export interface VerifyMfaPayload {
   mfa_challenge_id: string;
   code: string;
-  method?: "totp" | "recovery_code";
 }
 
 export interface CompleteGoogleOAuthPayload {

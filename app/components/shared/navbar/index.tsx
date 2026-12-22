@@ -41,7 +41,7 @@ export default function MainNavbar({
           )}
         >
           {leftSlot}
-          {showLogo && <Logo />}
+          {showLogo && <Logo variant="auto" />}
 
           {portal && (
             <div

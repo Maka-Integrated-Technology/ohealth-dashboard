@@ -17,6 +17,7 @@ import type {
   AccountIntent,
   AuthChallenge,
   LoginPayload,
+  MfaChallenge,
   SignUpPayload,
   VerifyChallengePayload,
 } from "./types";
@@ -38,13 +39,15 @@ export function useSignUp() {
   const navigate = useNavigate();
 
   return useMutation({
-    mutationFn: (payload: SignUpPayload) => authApi.signUp(payload),
-    onSuccess: (challenge: AuthChallenge, variables) => {
+    mutationFn: ({ payload }: { payload: SignUpPayload; phone?: string }) =>
+      authApi.signUp(payload),
+    onSuccess: (challenge: AuthChallenge, { payload, phone }) => {
       writeFlowState("signup", {
+        phone,
         challengeId: challenge.challenge_id,
-        email: variables.email,
-        intent: variables.intent,
-        deliveryTarget: challenge.email ?? variables.email,
+        email: payload.email,
+        intent: payload.intent,
+        deliveryTarget: challenge.email ?? payload.email,
         resendAfterSeconds: challenge.resend_after_seconds,
       });
       void navigate("/verify-email");
@@ -72,7 +75,7 @@ export function useLogin() {
       }
       if (result.kind === "mfa") {
         patchAuthFlow({ email: variables.email });
-        queryClient.setQueryData(["auth", "mfa"], result.mfa);
+        queryClient.setQueryData(QUERY_KEYS.auth.mfa(), result.mfa);
         void navigate("/mfa");
         return;
       }
@@ -103,16 +106,19 @@ export function useVerifyChallenge() {
     },
     onSuccess: async (result) => {
       if (result.kind === "mfa") {
-        queryClient.setQueryData(["auth", "mfa"], result.mfa);
+        queryClient.setQueryData(QUERY_KEYS.auth.mfa(), result.mfa);
         void navigate("/mfa");
         return;
       }
       if (result.kind !== "session") return;
+      const phone = readFlowState("signup")?.phone;
       await finishAuthentication(
         result.session.access_token,
         queryClient,
         navigate
       );
+      // The account already exists; a missing phone can be added in settings.
+      if (phone) await authApi.updatePhone(phone).catch(() => undefined);
     },
     onError: (error) => handleApiError(error),
   });
@@ -151,7 +157,9 @@ export function useResendCode() {
       const challenge =
         flowState?.kind === "login"
           ? await authApi.resendLogin(challengeId)
-          : await authApi.resendSignup(challengeId);
+          : flowState?.kind === "recovery"
+            ? await authApi.resendForgotPassword(challengeId)
+            : await authApi.resendSignup(challengeId);
       if (flowState) {
         writeFlowState(flowState.kind, {
           ...flowState,
@@ -165,6 +173,10 @@ export function useResendCode() {
     },
     onError: (error) => handleApiError(error),
   });
+}
+
+export function useMfaChallenge() {
+  return useQueryClient().getQueryData<MfaChallenge>(QUERY_KEYS.auth.mfa());
 }
 
 export function useVerifyMfa() {
@@ -196,7 +208,7 @@ export function useGoogleLogin() {
     },
     onSuccess: async (result) => {
       if ("mfa_challenge_id" in result) {
-        queryClient.setQueryData(["auth", "mfa"], result);
+        queryClient.setQueryData(QUERY_KEYS.auth.mfa(), result);
         void navigate("/mfa");
         return;
       }
@@ -221,8 +233,13 @@ export function useForgotPassword() {
   return useMutation({
     mutationFn: authApi.forgotPassword,
     onSuccess: (challenge, email) => {
-      patchAuthFlow({ email, challenge: challenge ?? undefined });
-      void navigate(challenge ? "/reset-password" : "/login");
+      if (!challenge) return;
+      writeFlowState("recovery", {
+        challengeId: challenge.challenge_id,
+        email,
+        resendAfterSeconds: challenge.resend_after_seconds,
+      });
+      void navigate("/reset-password");
     },
     onError: (error) => handleApiError(error),
   });

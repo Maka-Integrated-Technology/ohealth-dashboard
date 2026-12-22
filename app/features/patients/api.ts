@@ -180,7 +180,30 @@ function mapPatientDetail(item: ServerPatientDetailResponse): PatientDetail {
   };
 }
 
+export interface SaveNoteParams {
+  patientId: string;
+  noteId?: string;
+  content: string;
+}
+
 export const patientsApi = {
+  saveNote: async ({
+    patientId,
+    noteId,
+    content,
+  }: SaveNoteParams): Promise<string> => {
+    const base = `/api/professionals/me/patients/${patientId}/notes`;
+    const { data } = noteId
+      ? await axiosInstance.patch<ApiEnvelope<{ id: string }>>(
+          `${base}/${noteId}`,
+          { content }
+        )
+      : await axiosInstance.post<ApiEnvelope<{ id: string }>>(base, {
+          content,
+        });
+    return unwrapServerData<{ id: string }>(data).id;
+  },
+
   getPatients: async (params: GetPatientsParams): Promise<PatientsResponse> => {
     const { pageSize, ...query } = params;
     const { data } = await axiosInstance.get<

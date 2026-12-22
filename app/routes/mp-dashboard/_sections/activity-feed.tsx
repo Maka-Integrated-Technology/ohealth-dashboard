@@ -1,15 +1,51 @@
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { format, isToday } from "date-fns";
 import { HeartPlusIcon } from "~/components/ui/icons/heart-plus-icon";
 import { Skeleton } from "~/components/ui/skeleton";
+import type { ProfessionalVerificationStatus } from "~/features/auth/account-context";
 import type { ProfessionalDashboardActivity } from "~/features/professional-dashboard/types";
 
 interface ActivityFeedProps {
-  verified: boolean;
+  status: ProfessionalVerificationStatus;
   activities?: ProfessionalDashboardActivity[];
   isLoading?: boolean;
   isError?: boolean;
 }
+
+const PREVIEW_COUNT = 5;
+
+const AWAITING: ProfessionalDashboardActivity = {
+  title: "Awaiting Verification",
+  message:
+    "Your documents have been submitted successfully. Our team is reviewing your information and will notify you once your account has been approved.",
+  occurred_at: "",
+};
+
+// Shown until the backend has recorded activity; it gives no time for these.
+const STATUS_ACTIVITY: Record<
+  ProfessionalVerificationStatus,
+  ProfessionalDashboardActivity[]
+> = {
+  pending: [AWAITING],
+  rejected: [
+    {
+      title: "Verification Was Unsuccessful",
+      message:
+        "Unfortunately, we couldn't verify your professional credentials with the information provided.",
+      occurred_at: "",
+    },
+    AWAITING,
+  ],
+  verified: [
+    {
+      title: "Verification is successful",
+      message:
+        "Congratulations! Your credentials have been successfully verified. You now have full access to the OHealth+ professional dashboard.",
+      occurred_at: "",
+    },
+  ],
+};
 
 function formatActivityTime(value: string) {
   const date = new Date(value);
@@ -22,37 +58,29 @@ function formatActivityTime(value: string) {
 }
 
 export function ActivityFeed({
-  verified,
+  status,
   activities,
   isLoading,
   isError,
 }: ActivityFeedProps) {
-  const fallbackActivity: ProfessionalDashboardActivity = verified
-    ? {
-        title: "Verification is successful",
-        message:
-          "Congratulations! Your credentials have been successfully verified. You now have full access to the OHealth+ professional dashboard.",
-        occurred_at: new Date().toISOString(),
-      }
-    : {
-        title: "Awaiting Verification",
-        message:
-          "Your documents have been submitted successfully. Our team is reviewing your information and will notify you once your account has been approved.",
-        occurred_at: new Date().toISOString(),
-      };
+  const [showAll, setShowAll] = useState(false);
   const items =
-    activities && activities.length > 0 ? activities : [fallbackActivity];
+    activities && activities.length > 0 ? activities : STATUS_ACTIVITY[status];
 
   return (
     <div className="border-border bg-card rounded-2xl border shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
       <div className="border-border flex items-center justify-between border-b p-4">
         <span className="text-base font-medium">ACTIVITY</span>
-        <button
-          type="button"
-          className="text-sm font-medium text-blue-600 hover:underline"
-        >
-          See all
-        </button>
+        {items.length > PREVIEW_COUNT && (
+          <button
+            type="button"
+            aria-expanded={showAll}
+            onClick={() => setShowAll((current) => !current)}
+            className="text-sm font-medium text-blue-600 hover:underline"
+          >
+            {showAll ? "Show less" : "See all"}
+          </button>
+        )}
       </div>
 
       <div className="flex flex-col gap-2 p-3">
@@ -71,7 +99,7 @@ export function ActivityFeed({
             Could not load activity.
           </p>
         ) : (
-          items.map((item) => (
+          (showAll ? items : items.slice(0, PREVIEW_COUNT)).map((item) => (
             <div
               key={`${item.title}-${item.occurred_at}`}
               className="border-primary bg-muted flex gap-3 rounded-xl border-l-4 py-3 pr-3 pl-3"
@@ -85,9 +113,11 @@ export function ActivityFeed({
                   <span className="font-semibold">{item.title}</span>
                   {item.message ? ` — ${item.message}` : ""}
                 </p>
-                <p className="text-muted-foreground text-xs">
-                  {formatActivityTime(item.occurred_at)}
-                </p>
+                {item.occurred_at && (
+                  <p className="text-muted-foreground text-xs">
+                    {formatActivityTime(item.occurred_at)}
+                  </p>
+                )}
               </div>
             </div>
           ))

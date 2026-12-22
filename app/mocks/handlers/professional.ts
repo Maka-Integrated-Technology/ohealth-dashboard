@@ -1,5 +1,6 @@
 import { delay, http, HttpResponse } from "msw";
 import { format } from "date-fns";
+import { updateMockAccount } from "~/mocks/accounts";
 import type { Specialization } from "~/features/professional-onboarding/types";
 import type {
   ProfessionalDashboard,
@@ -29,6 +30,12 @@ const profile: ProfessionalDashboardProfile = {
   is_available: true,
   created_at: now,
   updated_at: now,
+};
+
+const details = {
+  license_number: "MDCN/12345",
+  about: "",
+  image: null as string | null,
 };
 
 const setup = {
@@ -80,7 +87,9 @@ function setAppointmentStatus(
 export const professionalHandlers = [
   http.get("/api/professionals/me", async () => {
     await delay(MOCK_NETWORK_DELAY_MS);
-    return HttpResponse.json({ data: { profile, setup } });
+    return HttpResponse.json({
+      data: { profile: { ...profile, ...details }, setup },
+    });
   }),
 
   http.get("/api/professionals/me/dashboard", async ({ request }) => {
@@ -132,13 +141,35 @@ export const professionalHandlers = [
       })),
     })
   ),
-  http.patch("/api/auth/me", () => HttpResponse.json({ data: null })),
-  http.put("/api/professionals/me/profile", async () => {
+  http.post("/api/auth/me/profile-photo", async () => {
+    await delay(MOCK_NETWORK_DELAY_MS);
+    setup.add_profile_photo = true;
+    return HttpResponse.json({ data: null });
+  }),
+  http.patch("/api/auth/me", async ({ request }) => {
+    const body = (await request.json()) as {
+      first_name?: string;
+      last_name?: string;
+      phone?: string;
+    };
+    updateMockAccount(({ account }) => {
+      account.first_name = body.first_name ?? account.first_name;
+      account.last_name = body.last_name ?? account.last_name;
+      account.profile.phone = body.phone ?? account.profile.phone;
+    });
+    return HttpResponse.json({ data: null });
+  }),
+  http.put("/api/professionals/me/profile", async ({ request }) => {
+    const { license_number, about, ...changes } = (await request.json()) as {
+      license_number: string;
+      about?: string;
+    } & Partial<ProfessionalDashboardProfile>;
+    Object.assign(details, { license_number, about: about ?? details.about });
+    Object.assign(profile, changes);
+    const match = Number(profile.speciality_id.split("-")[1]) - 1;
+    profile.speciality = SPECIALIZATIONS[match] ?? profile.speciality;
+    setup.add_description = Boolean(details.about);
     await delay(MOCK_NETWORK_DELAY_MS);
     return HttpResponse.json({ data: { profile } });
-  }),
-  http.post("/api/professionals/me/verification-documents/:type", async () => {
-    await delay(MOCK_NETWORK_DELAY_MS);
-    return HttpResponse.json({ data: null });
   }),
 ];

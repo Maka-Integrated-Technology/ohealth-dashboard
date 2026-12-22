@@ -23,6 +23,12 @@ function ensureArray<T>(value: unknown): T[] {
   return [];
 }
 
+export interface SaveConsultationRecordParams {
+  id: string;
+  kind: "prescriptions" | "lab-requests" | "follow-ups";
+  values: object;
+}
+
 export const appointmentsApi = {
   getNext: async (): Promise<NextAppointment | null> => {
     const { data } = await axiosInstance.get<NextAppointment | null>(
@@ -92,6 +98,26 @@ export const appointmentsApi = {
 
   cancelAppointment: async (id: string): Promise<void> => {
     await axiosInstance.post(`/api/appointments/${id}/cancel`);
+  },
+
+  rescheduleAppointment: async ({
+    id,
+    startsAt,
+  }: {
+    id: string;
+    startsAt: string;
+  }): Promise<void> => {
+    await axiosInstance.post(`/api/appointments/${id}/reschedule`, {
+      startsAt,
+    });
+  },
+
+  saveConsultationRecord: async ({
+    id,
+    kind,
+    values,
+  }: SaveConsultationRecordParams): Promise<void> => {
+    await axiosInstance.post(`/api/appointments/${id}/${kind}`, values);
   },
 
   completeAppointment: async (id: string): Promise<void> => {

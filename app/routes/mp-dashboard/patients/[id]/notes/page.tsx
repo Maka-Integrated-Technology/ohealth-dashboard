@@ -1,13 +1,17 @@
+import { useState } from "react";
 import { useParams } from "react-router";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Empty } from "~/components/ui/empty";
 import { NotebookPen, Pencil } from "lucide-react";
 import { Breadcrumb } from "~/components/shared/breadcrumb";
 import { usePatientDetail, usePatientNotes } from "~/features/patients/hooks";
+import { NoteDialog } from "~/features/patients/note-dialog";
+import type { PatientNote } from "~/features/patients/types";
 import { PatientHeader } from "../_sections/patient-header";
 
 export default function PatientNotesPage() {
   const { id } = useParams();
+  const [editing, setEditing] = useState<PatientNote | null>(null);
   const { data: patient, isLoading: isLoadingPatient } = usePatientDetail(id);
   const { data: notes = [], isLoading: isLoadingNotes } = usePatientNotes(id);
 
@@ -22,7 +26,7 @@ export default function PatientNotesPage() {
 
   if (!patient) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <Empty>
           <p className="text-muted-foreground text-sm">
             Couldn&apos;t load this patient&apos;s record.
@@ -33,12 +37,12 @@ export default function PatientNotesPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <Breadcrumb
         items={[
-          { label: "Dashboard", to: "/" },
-          { label: "Patients", to: "/patients" },
-          { label: patient.name, to: `/patients/${patient.id}` },
+          { label: "Dashboard", to: "/pro" },
+          { label: "Patients", to: "/pro/patients" },
+          { label: patient.name, to: `/pro/patients/${patient.id}` },
           { label: "Notes" },
         ]}
       />
@@ -85,6 +89,7 @@ export default function PatientNotesPage() {
                 </div>
                 <button
                   type="button"
+                  onClick={() => setEditing(note)}
                   className="text-primary flex shrink-0 items-center gap-1 text-xs font-medium hover:underline"
                 >
                   <Pencil className="size-3" />
@@ -95,6 +100,13 @@ export default function PatientNotesPage() {
           </div>
         )}
       </div>
+      {editing && (
+        <NoteDialog
+          patientId={patient.id}
+          note={editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   );
 }

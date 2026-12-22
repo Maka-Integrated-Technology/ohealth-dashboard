@@ -1,4 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { handleApiError } from "~/lib/utils/error-handler";
+import { notifySuccess } from "~/lib/utils/toast";
 import { QUERY_KEYS } from "~/lib/utils/query-keys";
 import { patientsApi } from "./api";
 import type { GetPatientsParams } from "./types";
@@ -8,6 +10,21 @@ export function usePatients(params: GetPatientsParams) {
     queryKey: QUERY_KEYS.patients.list(params),
     queryFn: () => patientsApi.getPatients(params),
     staleTime: 60 * 1000,
+  });
+}
+
+export function useSavePatientNote() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: patientsApi.saveNote,
+    onSuccess: async (_id, { patientId }) => {
+      await queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.patients.notes(patientId),
+        refetchType: "all",
+      });
+      notifySuccess({ message: "Note saved" });
+    },
+    onError: (error) => handleApiError(error),
   });
 }
 

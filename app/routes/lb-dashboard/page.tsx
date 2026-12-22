@@ -1,5 +1,5 @@
-import LaboratoryAuthentication from "~/features/laboratory-auth/page";
+import { Navigate } from "react-router";
 
 export default function LaboratoryPortalLanding() {
-  return <LaboratoryAuthentication />;
+  return <Navigate to="/lab/dashboard" replace />;
 }

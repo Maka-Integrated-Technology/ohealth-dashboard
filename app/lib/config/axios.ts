@@ -7,6 +7,13 @@ import {
 } from "~/lib/auth/session";
 import { ENV_CONFIG } from "~/lib/utils/constants";
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** Set when a 401 means a wrong password or code, not an expired session. */
+    skipAuthRefresh?: boolean;
+  }
+}
+
 const BROWSER_CLIENT_HEADER = "X-OHealth-Client";
 const REFRESH_PATH = "/api/auth/browser/refresh";
 
@@ -84,7 +91,12 @@ axiosInstance.interceptors.response.use(
       (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
     const status = error.response?.status;
 
-    if (status !== 401 || !original || original.url?.includes(REFRESH_PATH)) {
+    if (
+      status !== 401 ||
+      !original ||
+      original.skipAuthRefresh ||
+      original.url?.includes(REFRESH_PATH)
+    ) {
       return Promise.reject(error);
     }
     if (original._retry) {

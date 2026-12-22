@@ -6,11 +6,12 @@ rather than a full changelog.
 
 ## Status by dashboard
 
-| Surface                               | Status                   | Notes                                        |
-| ------------------------------------- | ------------------------ | -------------------------------------------- |
-| Medical Professional (`mp-dashboard`) | 🟢 In active development | Main dashboard page is built out; see below. |
-| Pharmacy (`ph-dashboard`)             | ⚪ Scaffolded only       | Route + layout exist, no page content yet.   |
-| Laboratory (`lb-dashboard`)           | ⚪ Scaffolded only       | Route + layout exist, no page content yet.   |
+| Surface                       | Status               | Notes                                                                                                            |
+| ----------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Medical Professional (`/pro`) | Built                | Dashboard, appointments, consultation, patients, earnings, availability, settings.                               |
+| Pharmacy (`/pharmacy`)        | Built on mocks       | Medicines, prescriptions, orders, earnings, notifications, reports, profile, settings. No backend endpoints yet. |
+| Laboratory (`/lab`)           | Built on sample data | All pages; account security uses the auth API.                                                                   |
+| Hospital (`/hospital`)        | Built on sample data | All sections; account security uses the auth API.                                                                |
 
 ## Medical Professional dashboard — what's built
 
@@ -26,11 +27,11 @@ rather than a full changelog.
 
 ## Backend integration
 
-There is no real backend wired up yet. All `/api/appointments/*` calls are
-served locally by **MSW** (`app/mocks/handlers/appointments.ts`), which starts
-automatically in dev (`app/entry.client.tsx`). This lets the UI, loading
-states, and empty/error states be built and demoed end-to-end before the real
-API exists.
+In dev, **MSW** (`app/mocks/handlers/`) serves the API. These features have no
+backend endpoint yet and work only against mocks or sample data: all pharmacy
+features, laboratory and hospital records, appointment rescheduling, saving
+prescriptions / lab requests / follow-ups from a consultation, notification
+preferences, account deletion, login history, live video and chat attachments.
 
 Mock endpoints now include an artificial ~700ms delay (`MOCK_NETWORK_DELAY_MS`
 in `app/mocks/handlers/appointments.ts`) so skeleton loaders are actually
@@ -50,6 +51,4 @@ builds regardless).
 
 ## Known gaps / next up
 
-- Pharmacy and Laboratory dashboards have no page content yet — only the
-  route scaffolding.
-- No real backend integration yet; everything runs against MSW mocks.
+- Backend endpoints for the mock-only features listed above.

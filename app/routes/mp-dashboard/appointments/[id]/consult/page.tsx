@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Mic, Video, PhoneOff, Maximize2 } from "lucide-react";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Empty } from "~/components/ui/empty";
 import {
   useConsultationDetail,
   useCompleteAppointment,
+  useSaveConsultationRecord,
 } from "~/features/appointments/hooks";
+import type { SaveConsultationRecordParams } from "~/features/appointments/api";
+import { useSavePatientNote } from "~/features/patients/hooks";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { NotesTab } from "./_sections/notes-tab";
 import { RxTab } from "./_sections/rx-tab";
@@ -13,8 +16,8 @@ import { LabTab } from "./_sections/lab-tab";
 import { FollowUpTab } from "./_sections/follow-up-tab";
 import { OHealthMark } from "~/components/ui/icons/ohealth-mark";
 import { EndConsultationDialog } from "./_sections/end-consultation";
+import { VideoArea } from "./_sections/video-area";
 import { ChatArea } from "./_sections/chat-area";
-import { useState } from "react";
 
 const TAB_TRIGGER_CLASSES =
   "flex-1 rounded-none border-x-0 border-t-0 border-b-2 border-transparent bg-transparent px-1 pb-3 text-sm font-medium text-muted-foreground shadow-none ring-0 data-[state=active]:border-x-0 data-[state=active]:border-t-0 data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:ring-0";
@@ -45,6 +48,44 @@ export default function ConsultPage() {
   const { mutateAsync: completeAppointment, isPending: isEnding } =
     useCompleteAppointment();
 
+  const { mutateAsync: saveNote } = useSavePatientNote();
+  const { mutateAsync: saveRecord } = useSaveConsultationRecord();
+  const [noteId, setNoteId] = useState<string>();
+
+  // Failures are already reported by the hooks; the form keeps its values.
+  async function handleSaveNote(values: Record<string, string>) {
+    if (!consultation) return false;
+    const content = Object.entries(values)
+      .filter(([, text]) => text.trim())
+      .map(
+        ([label, text]) =>
+          `${label.charAt(0).toUpperCase()}${label.slice(1)}: ${text.trim()}`
+      )
+      .join("\n");
+    if (!content) return false;
+    try {
+      setNoteId(
+        await saveNote({ patientId: consultation.patientId, noteId, content })
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function handleSaveRecord(
+    kind: SaveConsultationRecordParams["kind"],
+    values: object
+  ) {
+    if (!id) return false;
+    try {
+      await saveRecord({ id, kind, values });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   const isChat = consultation?.consultationType === "Chat";
 
   async function handleMarkCompleted() {
@@ -52,13 +93,13 @@ export default function ConsultPage() {
       await completeAppointment(id);
     }
     setIsEndDialogOpen(false);
-    navigate("/appointments");
+    navigate("/pro/appointments");
   }
 
   return (
-    <div className="flex h-[calc(100vh-0px)] p-3">
+    <div className="flex min-h-dvh flex-col p-3 lg:h-dvh lg:flex-row">
       {/* Left: patient snapshot */}
-      <aside className="border-border bg-card w-72 shrink-0 overflow-y-auto border-r">
+      <aside className="border-border bg-card order-2 shrink-0 overflow-y-auto border-t lg:order-none lg:w-72 lg:border-t-0 lg:border-r">
         <div className="border-border flex h-20 items-center gap-1.5 border-b p-4">
           <OHealthMark />
           <span className="text-foreground font-semibold">OHealth</span>
@@ -97,7 +138,7 @@ export default function ConsultPage() {
                 </div>
               </div>
 
-              <div className="space-y-10 text-sm">
+              <div className="grid gap-6 text-sm sm:grid-cols-2 lg:grid-cols-1">
                 <div>
                   <p className="text-muted-foreground">Condition</p>
                   <p className="text-foreground font-medium">
@@ -150,7 +191,7 @@ export default function ConsultPage() {
       </aside>
 
       {/* Center: video/chat area + header */}
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-h-[70dvh] min-w-0 flex-1 flex-col lg:min-h-0">
         <div className="border-border flex h-20 items-center justify-between border-b p-4">
           {consultation ? (
             <>
@@ -186,33 +227,15 @@ export default function ConsultPage() {
             patientInitials={consultation?.patientInitials ?? ""}
           />
         ) : (
-          <div className="bg-muted relative flex-1 overflow-hidden">
-            {/* video feed placeholder goes here */}
-
-            <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-3 bg-black/10 px-4 py-4 backdrop-blur-sm">
-              <button className="flex size-11 items-center justify-center rounded-full bg-slate-700 text-white hover:bg-slate-600">
-                <Mic className="size-5" />
-              </button>
-              <button className="flex size-11 items-center justify-center rounded-full bg-slate-700 text-white hover:bg-slate-600">
-                <Video className="size-5" />
-              </button>
-              <button
-                onClick={() => setIsEndDialogOpen(true)}
-                className="bg-destructive hover:bg-destructive/90 flex h-11 items-center gap-2 rounded-full px-4 text-white"
-              >
-                <PhoneOff className="size-5" />
-                <span className="text-sm font-medium">End</span>
-              </button>
-              <button className="flex size-11 items-center justify-center rounded-full bg-slate-700 text-white hover:bg-slate-600">
-                <Maximize2 className="size-5" />
-              </button>
-            </div>
-          </div>
+          <VideoArea
+            patientName={consultation?.patientName ?? ""}
+            onEnd={() => setIsEndDialogOpen(true)}
+          />
         )}
       </div>
 
       {/* Right: tabs panel */}
-      <aside className="border-border w-80 shrink-0 overflow-y-auto border-l">
+      <aside className="border-border order-1 shrink-0 overflow-y-auto border-t lg:order-none lg:w-80 lg:border-t-0 lg:border-l">
         <Tabs defaultValue="notes">
           <div className="border-border flex h-20 items-center border-b p-4">
             <TabsList className="w-full justify-between gap-0 rounded-none bg-transparent p-0">
@@ -234,28 +257,26 @@ export default function ConsultPage() {
           <div className="p-4">
             <TabsContent value="notes">
               <NotesTab
-                onSaveDraft={(values) => console.log("save draft", values)}
+                onSaveDraft={(values) => handleSaveNote({ ...values })}
               />
             </TabsContent>
             <TabsContent value="rx">
               <RxTab
                 onAddPrescription={(values) =>
-                  console.log("add prescription", values)
+                  handleSaveRecord("prescriptions", values)
                 }
               />
             </TabsContent>
             <TabsContent value="lab">
               <LabTab
                 onSubmitRequest={(values) =>
-                  console.log("submit lab request", values)
+                  handleSaveRecord("lab-requests", values)
                 }
               />
             </TabsContent>
             <TabsContent value="follow-up">
               <FollowUpTab
-                onSchedule={(values) =>
-                  console.log("schedule follow-up", values)
-                }
+                onSchedule={(values) => handleSaveRecord("follow-ups", values)}
               />
             </TabsContent>
           </div>

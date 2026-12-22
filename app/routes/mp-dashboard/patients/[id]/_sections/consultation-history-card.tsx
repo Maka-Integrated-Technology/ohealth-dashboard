@@ -27,7 +27,7 @@ export function ConsultationHistoryCard({
         </div>
         {consultations.length > 0 && (
           <Link
-            to={`/patients/${patientId}/consultations`}
+            to={`/pro/patients/${patientId}/consultations`}
             className="text-primary flex items-center gap-1 text-sm font-medium hover:underline"
           >
             View all {consultations.length} Consultations

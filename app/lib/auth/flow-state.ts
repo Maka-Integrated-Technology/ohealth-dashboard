@@ -13,6 +13,8 @@ export type FlowState = {
   mfaChallengeId?: string;
   transactionId?: string;
   intent?: AccountIntent;
+  /** Saved to the profile once the account is verified. */
+  phone?: string;
 };
 
 export type AuthFlowState = {

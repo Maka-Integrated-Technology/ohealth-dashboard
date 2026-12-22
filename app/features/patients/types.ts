@@ -40,6 +40,9 @@ export interface PatientNote {
 export interface GetPatientsParams {
   [key: string]: string | number | boolean | undefined;
   search?: string;
+  condition?: string;
+  sort_by?: string;
+  sort_order?: string;
   page?: number;
   pageSize?: number;
 }

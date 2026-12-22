@@ -102,12 +102,13 @@ export const authApi = {
     };
   },
 
-  verifyLoginMfa: async (
-    payload: VerifyMfaPayload
-  ): Promise<BrowserSession> => {
+  verifyLoginMfa: async ({
+    mfa_challenge_id,
+    code,
+  }: VerifyMfaPayload): Promise<BrowserSession> => {
     const { data } = await axiosInstance.post<ApiEnvelope<BrowserSession>>(
       "/api/auth/browser/login/mfa/verify",
-      payload
+      { challenge_id: mfa_challenge_id, code }
     );
     return unwrapApiData(data);
   },
@@ -165,6 +166,10 @@ export const authApi = {
     const { data } =
       await axiosInstance.get<ApiEnvelope<AuthMe>>("/api/auth/me");
     return unwrapApiData(data);
+  },
+
+  updatePhone: async (phone: string): Promise<void> => {
+    await axiosInstance.patch("/api/auth/me", { phone });
   },
 
   logout: async (): Promise<void> => {

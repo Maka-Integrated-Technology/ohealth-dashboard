@@ -41,7 +41,7 @@ export function Pagination({
   const pages = getPageNumbers(page, totalPages);
 
   return (
-    <div className="mt-4 flex items-center justify-center gap-1">
+    <div className="mt-4 flex flex-wrap items-center justify-center gap-1">
       <button
         onClick={() => onPageChange(Math.max(page - 1, 1))}
         disabled={page === 1}

@@ -285,7 +285,7 @@ export default function HospitalProfile() {
       <div className="mb-[47px] flex items-center gap-4">
         <div
           role="img"
-          aria-label="Hospital header photo pending original Figma asset"
+          aria-label="Hospital photo placeholder"
           className="size-[60px] shrink-0 rounded-[15px] border-[3px] border-white bg-[#d9d9d9] shadow-[0_0_20px_rgba(119,119,119,0.15)] sm:size-[85px]"
         />
         <div className="min-w-0 pb-3">

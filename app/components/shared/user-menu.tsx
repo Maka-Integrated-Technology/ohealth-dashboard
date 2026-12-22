@@ -1,15 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, LogOut, User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
-import { Button } from "~/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "~/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
-import { notifyInfo } from "~/lib/utils/toast";
+import { LogoutDialog } from "~/components/shared/logout-dialog";
 
 interface UserMenuProps {
   name: string;
@@ -27,7 +18,6 @@ interface UserMenuProps {
   verified?: boolean;
   avatarVariant?: "initials" | "profile-icon";
   onViewProfile?: () => void;
-  onLogout?: () => void;
 }
 
 export function UserMenu({
@@ -38,21 +28,8 @@ export function UserMenu({
   verified = true,
   avatarVariant = "initials",
   onViewProfile,
-  onLogout,
 }: UserMenuProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
-
-  function handleConfirmLogout() {
-    setConfirmOpen(false);
-
-    if (onLogout) {
-      onLogout();
-      return;
-    }
-
-    // Replace with a real logout call once auth is linked up.
-    notifyInfo({ message: "Logged out" });
-  }
 
   return (
     <>
@@ -139,26 +116,7 @@ export function UserMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Log out?</DialogTitle>
-            <DialogDescription>
-              You&apos;ll need to sign back in to access your dashboard.
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              Stay signed in
-            </Button>
-
-            <Button variant="destructive" onClick={handleConfirmLogout}>
-              Log out
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <LogoutDialog open={confirmOpen} onOpenChange={setConfirmOpen} />
     </>
   );
 }

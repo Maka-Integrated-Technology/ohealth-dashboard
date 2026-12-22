@@ -68,7 +68,7 @@ export function ListView({
           <div
             key={appointment.id}
             onClick={() => onSelect(appointment)}
-            className="border-border bg-card hover:bg-muted/50 flex cursor-pointer items-center justify-between gap-4 rounded-lg border p-4 transition-colors"
+            className="border-border bg-card hover:bg-muted/50 flex cursor-pointer flex-col gap-4 rounded-lg border p-4 transition-colors md:flex-row md:items-center md:justify-between"
           >
             <div className="flex items-center gap-3">
               <Avatar>
@@ -83,7 +83,7 @@ export function ListView({
                 <p className="text-muted-foreground text-sm">
                   {appointment.reason}
                 </p>
-                <div className="text-muted-foreground flex items-center gap-3 text-sm">
+                <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
                   <span className="font-mono">
                     {formatTimeRange(appointment.startsAt, appointment.endsAt)}
                   </span>
@@ -140,7 +140,7 @@ export function ListView({
         ))}
       </div>
 
-      <div className="text-muted-foreground mt-4 flex items-center gap-4 px-4 py-4 text-xs">
+      <div className="text-muted-foreground mt-4 flex flex-wrap items-center gap-4 px-4 py-4 text-xs">
         {(["confirmed", "cancelled", "pending", "completed"] as const).map(
           (status) => (
             <span key={status} className="flex items-center gap-1.5">

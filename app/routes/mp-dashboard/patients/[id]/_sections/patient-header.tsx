@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Plus, AlertTriangle } from "lucide-react";
 import { Button } from "~/components/ui/button";
+import { NoteDialog } from "~/features/patients/note-dialog";
 import type { PatientDetail } from "~/features/patients/types";
 
 interface PatientHeaderProps {
@@ -7,9 +9,11 @@ interface PatientHeaderProps {
 }
 
 export function PatientHeader({ patient }: PatientHeaderProps) {
+  const [addingNote, setAddingNote] = useState(false);
+
   return (
-    <div className="border-border bg-card rounded-lg border p-6">
-      <div className="flex items-start justify-between">
+    <div className="border-border bg-card rounded-lg border p-4 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="flex size-12 items-center justify-center rounded-full bg-slate-700 text-sm font-bold text-white">
             {patient.initials}
@@ -25,8 +29,8 @@ export function PatientHeader({ patient }: PatientHeaderProps) {
           </div>
         </div>
 
-        <div className="text-right">
-          <Button className="gap-1.5">
+        <div className="sm:text-right">
+          <Button className="gap-1.5" onClick={() => setAddingNote(true)}>
             <Plus className="size-4" />
             Add Note
           </Button>
@@ -41,6 +45,13 @@ export function PatientHeader({ patient }: PatientHeaderProps) {
           <AlertTriangle className="size-3.5" />
           ALLERGY • {patient.allergy}
         </div>
+      )}
+
+      {addingNote && (
+        <NoteDialog
+          patientId={patient.id}
+          onClose={() => setAddingNote(false)}
+        />
       )}
     </div>
   );

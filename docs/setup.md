@@ -208,3 +208,28 @@ A separate `docker-compose.prod.yml` is used by the deploy workflow on the
 server. It defines one service per dashboard (`mp-dashboard`, `ph-dashboard`,
 `lb-dashboard`, `hs-dashboard`), each built with its own `VITE_ROUTE` and published on its own
 port (hospital defaults to host port 3003). See [deployment.md](./deployment.md).
+
+## Mock logins
+
+In dev, auth is served by MSW. Use any password and any 6-digit code; the email
+picks the account. Defined in `app/mocks/accounts.ts`.
+
+| Email                       | Account                            | Opens                     |
+| --------------------------- | ---------------------------------- | ------------------------- |
+| `pro@ohealth.test`          | Verified professional              | `/pro`                    |
+| `pro.new@ohealth.test`      | Professional who has not onboarded | `/onboarding`             |
+| `pro.pending@ohealth.test`  | Professional under review          | `/pro` (limited)          |
+| `pro.rejected@ohealth.test` | Professional not approved          | `/pro` (update documents) |
+| `patient@ohealth.test`      | Patient                            | `/patient`                |
+| `pharmacy@ohealth.test`     | Approved pharmacy                  | `/pharmacy`               |
+| `laboratory@ohealth.test`   | Approved laboratory                | `/lab/dashboard`          |
+| `hospital@ohealth.test`     | Approved hospital                  | `/hospital/dashboard`     |
+| `mfa@ohealth.test`          | Professional with two-factor login | `/mfa`, then `/pro`       |
+| `noaccess@ohealth.test`     | Account with no usable role        | `/account/no-access`      |
+
+For `pharmacy`, `laboratory` and `hospital`, add `.new` (documents not uploaded,
+opens `/onboarding`), `.pending` (under review) or `.rejected` before the `@`,
+for example `hospital.rejected@ohealth.test`.
+
+Signing up creates an unapproved account of the chosen type. Accounts last until
+you sign out or close the tab.

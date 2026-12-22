@@ -1,6 +1,7 @@
 import { Formik, Form } from "formik";
 import * as Yup from "yup";
 import { Button } from "~/components/ui/button";
+import { FieldError } from "./field-error";
 import { Label } from "~/components/ui/label";
 import { Input } from "~/components/ui/input";
 import { LabIcon } from "~/components/ui/icons/lab-icon";
@@ -18,13 +19,13 @@ const initialValues: LabFormValues = {
 };
 
 const validationSchema = Yup.object({
-  testType: Yup.string(),
-  priority: Yup.string(),
+  testType: Yup.string().trim().required("Test type is required"),
+  priority: Yup.string().trim().required("Priority is required"),
   notes: Yup.string(),
 });
 
 interface LabTabProps {
-  onSubmitRequest: (values: LabFormValues) => void;
+  onSubmitRequest: (values: LabFormValues) => Promise<boolean>;
 }
 
 export function LabTab({ onSubmitRequest }: LabTabProps) {
@@ -32,7 +33,9 @@ export function LabTab({ onSubmitRequest }: LabTabProps) {
     <Formik
       initialValues={initialValues}
       validationSchema={validationSchema}
-      onSubmit={(values) => onSubmitRequest(values)}
+      onSubmit={async (values, { resetForm }) => {
+        if (await onSubmitRequest(values)) resetForm();
+      }}
     >
       {({ values, handleChange, handleSubmit, isSubmitting }) => (
         <Form onSubmit={handleSubmit} className="space-y-4">
@@ -46,6 +49,7 @@ export function LabTab({ onSubmitRequest }: LabTabProps) {
               value={values.testType}
               onChange={handleChange}
             />
+            <FieldError name="testType" />
           </div>
 
           <div className="space-y-2">
@@ -56,6 +60,7 @@ export function LabTab({ onSubmitRequest }: LabTabProps) {
               value={values.priority}
               onChange={handleChange}
             />
+            <FieldError name="priority" />
           </div>
 
           <div className="space-y-2">

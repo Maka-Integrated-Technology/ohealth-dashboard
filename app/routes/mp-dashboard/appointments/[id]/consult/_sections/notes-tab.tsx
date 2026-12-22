@@ -26,7 +26,7 @@ const validationSchema = Yup.object({
 });
 
 interface NotesTabProps {
-  onSaveDraft: (values: NotesFormValues) => void;
+  onSaveDraft: (values: NotesFormValues) => Promise<boolean>;
 }
 
 const FIELDS: {
@@ -53,9 +53,11 @@ export function NotesTab({ onSaveDraft }: NotesTabProps) {
     <Formik
       initialValues={initialValues}
       validationSchema={validationSchema}
-      onSubmit={(values) => onSaveDraft(values)}
+      onSubmit={async (values) => {
+        await onSaveDraft(values);
+      }}
     >
-      {({ values, handleChange, handleSubmit, isSubmitting }) => (
+      {({ values, dirty, handleChange, handleSubmit, isSubmitting }) => (
         <Form onSubmit={handleSubmit} className="space-y-4">
           <p className="text-foreground text-sm font-medium">SOAP Notes</p>
 
@@ -74,6 +76,7 @@ export function NotesTab({ onSaveDraft }: NotesTabProps) {
                 onChange={handleChange}
                 placeholder={field.placeholder}
                 rows={3}
+                maxLength={450}
                 className="border-input bg-input-background placeholder:text-muted-foreground focus:ring-ring/50 w-full resize-none rounded-lg border p-3 text-sm focus:ring-2 focus:outline-none"
               />
             </div>
@@ -81,6 +84,7 @@ export function NotesTab({ onSaveDraft }: NotesTabProps) {
 
           <Button
             type="submit"
+            disabled={!dirty}
             isLoading={isSubmitting}
             className="w-full gap-1.5 p-6"
           >

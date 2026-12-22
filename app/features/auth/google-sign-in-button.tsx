@@ -1,10 +1,13 @@
 // app/features/auth/google-sign-in-button.tsx
+import { useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
 import { notifyError } from "~/lib/utils/toast";
 import { useGoogleLogin } from "./hooks";
 
 export function GoogleSignInButton() {
   const googleLogin = useGoogleLogin();
+  // Google draws the button at a fixed pixel width, so size it to the screen.
+  const [width] = useState(() => Math.min(350, window.innerWidth - 48));
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -30,7 +33,7 @@ export function GoogleSignInButton() {
             });
           }}
           shape="pill"
-          width="350"
+          width={String(width)}
           text="continue_with"
         />
       </div>

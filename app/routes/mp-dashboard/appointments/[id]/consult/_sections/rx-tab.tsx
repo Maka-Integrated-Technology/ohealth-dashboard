@@ -1,6 +1,7 @@
 import { Formik, Form } from "formik";
 import * as Yup from "yup";
 import { Button } from "~/components/ui/button";
+import { FieldError } from "./field-error";
 import { Label } from "~/components/ui/label";
 import { Input } from "~/components/ui/input";
 import { RxIcon } from "~/components/ui/icons/rx-icon";
@@ -20,14 +21,14 @@ const initialValues: RxFormValues = {
 };
 
 const validationSchema = Yup.object({
-  medicine: Yup.string(),
-  dosage: Yup.string(),
-  duration: Yup.string(),
+  medicine: Yup.string().trim().required("Medicine is required"),
+  dosage: Yup.string().trim().required("Dosage is required"),
+  duration: Yup.string().trim().required("Duration is required"),
   instructions: Yup.string(),
 });
 
 interface RxTabProps {
-  onAddPrescription: (values: RxFormValues) => void;
+  onAddPrescription: (values: RxFormValues) => Promise<boolean>;
 }
 
 export function RxTab({ onAddPrescription }: RxTabProps) {
@@ -35,7 +36,9 @@ export function RxTab({ onAddPrescription }: RxTabProps) {
     <Formik
       initialValues={initialValues}
       validationSchema={validationSchema}
-      onSubmit={(values) => onAddPrescription(values)}
+      onSubmit={async (values, { resetForm }) => {
+        if (await onAddPrescription(values)) resetForm();
+      }}
     >
       {({ values, handleChange, handleSubmit, isSubmitting }) => (
         <Form onSubmit={handleSubmit} className="space-y-4">
@@ -50,6 +53,7 @@ export function RxTab({ onAddPrescription }: RxTabProps) {
               onChange={handleChange}
               placeholder="e.g. Amlodipine 5mg"
             />
+            <FieldError name="medicine" />
           </div>
 
           <div className="space-y-2">
@@ -61,6 +65,7 @@ export function RxTab({ onAddPrescription }: RxTabProps) {
               onChange={handleChange}
               placeholder="e.g. Once daily"
             />
+            <FieldError name="dosage" />
           </div>
 
           <div className="space-y-2">
@@ -71,6 +76,7 @@ export function RxTab({ onAddPrescription }: RxTabProps) {
               value={values.duration}
               onChange={handleChange}
             />
+            <FieldError name="duration" />
           </div>
 
           <div className="space-y-2">

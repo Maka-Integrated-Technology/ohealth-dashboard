@@ -5,6 +5,7 @@ import type {
   UploadedDocument,
   SubmissionResponse,
 } from "./types.js";
+import { getApiErrorMessage } from "~/lib/utils/error-handler";
 import { submitProfessionalOnboarding } from "./api.js";
 
 const STORAGE_KEY = "ohealth_professional_onboarding_state";
@@ -25,8 +26,10 @@ const initialValues: OnboardingFormValues = {
   governmentId: null,
 };
 
-export function useProfessionalOnboarding() {
-  const [currentStep, setCurrentStep] = useState<OnboardingStep>(0);
+export function useProfessionalOnboarding(
+  defaults: Partial<OnboardingFormValues> = {}
+) {
+  const [currentStep, setCurrentStep] = useState<OnboardingStep>(1);
   const [formValues, setFormValues] = useState<OnboardingFormValues>(() => {
     try {
       const saved = sessionStorage.getItem(STORAGE_KEY);
@@ -35,18 +38,15 @@ export function useProfessionalOnboarding() {
         return {
           ...initialValues,
           ...parsed,
-          professionalLicense: parsed.professionalLicense
-            ? { ...parsed.professionalLicense, file: undefined }
-            : null,
-          governmentId: parsed.governmentId
-            ? { ...parsed.governmentId, file: undefined }
-            : null,
+          // Files cannot be restored after a reload, so they are chosen again.
+          professionalLicense: null,
+          governmentId: null,
         };
       }
     } catch {
       // Ignore storage read errors
     }
-    return initialValues;
+    return { ...initialValues, ...defaults };
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -61,20 +61,8 @@ export function useProfessionalOnboarding() {
     try {
       const stateToPersist = {
         ...formValues,
-        professionalLicense: formValues.professionalLicense
-          ? {
-              name: formValues.professionalLicense.name,
-              size: formValues.professionalLicense.size,
-              type: formValues.professionalLicense.type,
-            }
-          : null,
-        governmentId: formValues.governmentId
-          ? {
-              name: formValues.governmentId.name,
-              size: formValues.governmentId.size,
-              type: formValues.governmentId.type,
-            }
-          : null,
+        professionalLicense: null,
+        governmentId: null,
       };
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(stateToPersist));
     } catch {
@@ -101,7 +89,6 @@ export function useProfessionalOnboarding() {
 
   const goToNextStep = useCallback(() => {
     setCurrentStep((prev) => {
-      if (prev === 0) return 1;
       if (prev === 1) return 2;
       if (prev === 2) return 3;
       return prev;
@@ -112,7 +99,6 @@ export function useProfessionalOnboarding() {
     setCurrentStep((prev) => {
       if (prev === 3) return 2;
       if (prev === 2) return 1;
-      if (prev === 1) return 0;
       return prev;
     });
   }, []);
@@ -135,11 +121,7 @@ export function useProfessionalOnboarding() {
         /* empty */
       }
     } catch (err) {
-      setSubmissionError(
-        err instanceof Error
-          ? err.message
-          : "An error occurred during submission. Please retry."
-      );
+      setSubmissionError(getApiErrorMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -147,7 +129,7 @@ export function useProfessionalOnboarding() {
 
   const resetOnboarding = useCallback(() => {
     setFormValues(initialValues);
-    setCurrentStep(0);
+    setCurrentStep(1);
     setSubmissionResult(null);
     setSubmissionError(null);
     setIsVerified(false);

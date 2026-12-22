@@ -9,13 +9,14 @@ import {
   Mail,
   Plus,
   Shield,
-  ShieldAlert,
   ShieldCheck,
   UserRound,
   Users,
   X,
   type LucideIcon,
 } from "lucide-react";
+import { SecurityPanel } from "~/components/settings/security-panel";
+import { SessionsPanel } from "~/components/settings/sessions-panel";
 import { useFormik } from "formik";
 import { useState } from "react";
 import * as Yup from "yup";
@@ -225,28 +226,6 @@ export default function HospitalSettings() {
       );
     },
   });
-  const passwordForm = useFormik({
-    initialValues: {
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    },
-    validationSchema: Yup.object({
-      currentPassword: Yup.string().required("Current password is required."),
-      newPassword: Yup.string()
-        .min(8, "Use at least 8 characters.")
-        .required("New password is required."),
-      confirmPassword: Yup.string()
-        .oneOf([Yup.ref("newPassword")], "Passwords must match.")
-        .required("Confirm your new password."),
-    }),
-    onSubmit: (_values, helpers) => {
-      setNotice(
-        "Password updates require live authentication and are unavailable in this preview. No password was sent or saved."
-      );
-      helpers.resetForm();
-    },
-  });
   const inviteForm = useFormik({
     initialValues: { name: "", email: "", role: "Doctor" },
     validationSchema: Yup.object({
@@ -296,7 +275,6 @@ export default function HospitalSettings() {
     setEditing(false);
     setInviting(false);
     accountForm.resetForm({ values: { ...account } });
-    passwordForm.resetForm();
     inviteForm.resetForm();
   };
 
@@ -323,16 +301,6 @@ export default function HospitalSettings() {
 
   return (
     <div className="mx-auto w-full max-w-[1110px] pb-16">
-      <div className="mb-10 flex max-w-[883px] items-start gap-3 rounded-xl border border-[#fef0c7] bg-[#fffaeb] px-4 py-3">
-        <ShieldAlert className="mt-0.5 size-5 shrink-0 text-[#b54708]" />
-        <div>
-          <p className="text-sm font-semibold text-[#92400e]">Under Review</p>
-          <p className="text-xs leading-5 text-[#b54708]">
-            OHealth is currently reviewing your submitted documents — Figma
-            preview status only.
-          </p>
-        </div>
-      </div>
       <h2 className="mb-7 text-[20px] font-semibold text-[#1d293d] sm:text-[26px]">
         Settings
       </h2>
@@ -459,88 +427,17 @@ export default function HospitalSettings() {
             </section>
           ) : null}
           {tab === "password" ? (
-            <section className="rounded-[20px] border border-[#f1f5f9] bg-white p-6 sm:p-8">
+            <div className="space-y-5">
               <button
                 type="button"
                 onClick={() => switchTab("account")}
-                className="mb-6 text-sm font-medium text-[#155eef] hover:underline"
+                className="text-sm font-medium text-[#155eef] hover:underline"
               >
                 ← Account Information
               </button>
-              <h3 className="mb-7 text-[15px] font-semibold text-[#1d293d] sm:text-[19px]">
-                Change Password
-              </h3>
-              <form
-                onSubmit={passwordForm.handleSubmit}
-                className="max-w-[500px] space-y-5"
-              >
-                {(
-                  [
-                    ["Current Password", "currentPassword", "current-password"],
-                    ["New Password", "newPassword", "new-password"],
-                    ["Confirm New Password", "confirmPassword", "new-password"],
-                  ] as const
-                ).map(([label, key, autocomplete]) => (
-                  <label
-                    key={key}
-                    className="block text-[13px] font-medium text-[#4d5761] sm:text-[15px]"
-                  >
-                    {label}
-                    <input
-                      name={key}
-                      value={passwordForm.values[key]}
-                      onChange={passwordForm.handleChange}
-                      onBlur={passwordForm.handleBlur}
-                      type="password"
-                      autoComplete={autocomplete}
-                      className="mt-2 block min-h-11 w-full rounded-xl border border-[#d2d6db] px-4 outline-none focus:border-[#155eef]"
-                    />
-                    {(passwordForm.touched[key] ||
-                      passwordForm.submitCount > 0) &&
-                    passwordForm.errors[key] ? (
-                      <span
-                        role="alert"
-                        className="mt-1 block text-xs text-[#b42318]"
-                      >
-                        {passwordForm.errors[key]}
-                      </span>
-                    ) : null}
-                  </label>
-                ))}
-                <button
-                  type="submit"
-                  className="rounded-xl bg-[#155eef] px-5 py-3 font-medium text-white"
-                >
-                  Update Password
-                </button>
-              </form>
-              <div className="mt-8 border-t border-[#e2e8f0] pt-7">
-                <h4 className="mb-4 text-[14px] font-semibold text-[#1d293d] sm:text-[17px]">
-                  Two-Factor Authentication
-                </h4>
-                <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#f8fafc] p-5">
-                  <div>
-                    <p className="font-semibold text-[#1f2a37]">
-                      2FA via Authenticator App
-                    </p>
-                    <p className="mt-2 text-sm text-[#6c737f]">
-                      Add an extra layer of security to your account.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setNotice(
-                        "Authenticator enrollment is not available in this preview; two-factor authentication was not enabled."
-                      )
-                    }
-                    className="rounded-xl border border-[#d2d6db] px-5 py-2.5 font-medium text-[#155eef]"
-                  >
-                    Enable
-                  </button>
-                </div>
-              </div>
-            </section>
+              <SecurityPanel />
+              <SessionsPanel />
+            </div>
           ) : null}
           {tab === "staff" ? (
             <section className="min-w-0">

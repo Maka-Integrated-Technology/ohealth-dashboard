@@ -136,7 +136,7 @@ export function CalendarView({
         </div>
       </div>
 
-      <div className="text-muted-foreground mt-4 flex items-center gap-4 px-4 py-4 text-xs">
+      <div className="text-muted-foreground mt-4 flex flex-wrap items-center gap-4 px-4 py-4 text-xs">
         {(["confirmed", "cancelled", "pending", "completed"] as const).map(
           (status) => (
             <span key={status} className="flex items-center gap-1.5">

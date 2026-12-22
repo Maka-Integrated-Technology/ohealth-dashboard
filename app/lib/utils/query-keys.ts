@@ -27,7 +27,13 @@ export const QUERY_KEYS = {
     all: ["reviews"] as const,
     byProfessional: (id: string) => ["reviews", "professional", id] as const,
   },
+  verification: {
+    all: ["verification"] as const,
+    professional: () => ["verification", "professional"] as const,
+    organization: (id: string) => ["verification", "organization", id] as const,
+  },
   auth: {
+    mfa: () => ["auth", "mfa"] as const,
     me: () => ["auth", "me"] as const,
   },
   chat: {
@@ -40,6 +46,30 @@ export const QUERY_KEYS = {
     byId: (id: string) => ["patients", id] as const,
     consultations: (id: string) => ["patients", id, "consultations"] as const,
     notes: (id: string) => ["patients", id, "notes"] as const,
+  },
+  account: {
+    profile: () => ["account", "professional-profile"] as const,
+    specialities: () => ["account", "specialities"] as const,
+    sessions: () => ["account", "sessions"] as const,
+    notifications: () => ["account", "notifications"] as const,
+  },
+  pharmacy: {
+    all: ["pharmacy"] as const,
+    overview: () => ["pharmacy", "overview"] as const,
+    medicines: (params: SearchParams) =>
+      ["pharmacy", "medicines", params] as const,
+    prescriptions: (params: SearchParams) =>
+      ["pharmacy", "prescriptions", params] as const,
+    prescription: (id: string) => ["pharmacy", "prescription", id] as const,
+    orders: (params: SearchParams) => ["pharmacy", "orders", params] as const,
+    order: (id: string) => ["pharmacy", "order", id] as const,
+    earnings: () => ["pharmacy", "earnings"] as const,
+    notifications: () => ["pharmacy", "notifications"] as const,
+    conversations: () => ["pharmacy", "conversations"] as const,
+    reports: (period: string) => ["pharmacy", "reports", period] as const,
+    report: (kind: string, period: string) =>
+      ["pharmacy", "report", kind, period] as const,
+    settings: () => ["pharmacy", "settings"] as const,
   },
   earnings: {
     summary: () => ["earnings", "summary"] as const,

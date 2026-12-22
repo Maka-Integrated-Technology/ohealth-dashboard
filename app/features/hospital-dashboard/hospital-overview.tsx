@@ -1,3 +1,5 @@
+import { useOrganization } from "~/features/auth/use-organization";
+import { getGreeting } from "~/lib/utils/format";
 import {
   Bell,
   CalendarCheck,
@@ -179,11 +181,13 @@ export default function HospitalOverview({
   onNavigate: (section: HospitalSection) => void;
   onOpenAppointment: (id: string) => void;
 }) {
+  const { name } = useOrganization("hospital");
+
   return (
     <>
       <div className="mb-[24px] sm:mb-[41px]">
         <h2 className="text-[23px] leading-[32px] font-semibold tracking-[-0.7px] text-[#0f172b] sm:text-[28px] sm:leading-[43px]">
-          Good afternoon, St. Mary&apos;s
+          {getGreeting()}, {name}
         </h2>
         <p className="text-[13px] leading-[20px] text-[#62748e] sm:text-[15px] sm:leading-[29px]">
           Here&apos;s what&apos;s happening at your hospital today.

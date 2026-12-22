@@ -1,6 +1,8 @@
+import { useOrganization } from "~/features/auth/use-organization";
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { ChevronDown, LayoutGrid, Menu, Search, X } from "lucide-react";
+import { LogoutDialog } from "~/components/shared/logout-dialog";
 import {
   markAllLabNotificationsRead,
   useLabNotifications,
@@ -8,17 +10,17 @@ import {
 
 type NavEntry = { label: string; icon: string; href?: string };
 const NAV_ITEMS: NavEntry[] = [
-  { label: "Overview", icon: "overview", href: "/dashboard" },
-  { label: "Test Bookings", icon: "📅", href: "/test-bookings" },
-  { label: "Samples & Tests", icon: "🧪", href: "/samples-tests" },
-  { label: "Results", icon: "📋", href: "/results" },
-  { label: "External Results", icon: "🗂️", href: "/external-results" },
-  { label: "Test Catalogue", icon: "📁", href: "/test-catalogue" },
-  { label: "Notifications", icon: "🔔", href: "/notifications" },
-  { label: "Reports & Analytics", icon: "📊", href: "/reports-analytics" },
-  { label: "Laboratory Profile", icon: "🏥", href: "/laboratory-profile" },
-  { label: "Staff Management", icon: "👥", href: "/staff-management" },
-  { label: "Compliance & Audit", icon: "🛡️", href: "/compliance-audit" },
+  { label: "Overview", icon: "overview", href: "/lab/dashboard" },
+  { label: "Test Bookings", icon: "📅", href: "/lab/test-bookings" },
+  { label: "Samples & Tests", icon: "🧪", href: "/lab/samples-tests" },
+  { label: "Results", icon: "📋", href: "/lab/results" },
+  { label: "External Results", icon: "🗂️", href: "/lab/external-results" },
+  { label: "Test Catalogue", icon: "📁", href: "/lab/test-catalogue" },
+  { label: "Notifications", icon: "🔔", href: "/lab/notifications" },
+  { label: "Reports & Analytics", icon: "📊", href: "/lab/reports-analytics" },
+  { label: "Laboratory Profile", icon: "🏥", href: "/lab/laboratory-profile" },
+  { label: "Staff Management", icon: "👥", href: "/lab/staff-management" },
+  { label: "Compliance & Audit", icon: "🛡️", href: "/lab/compliance-audit" },
 ];
 
 export function LaboratoryShell({
@@ -32,13 +34,14 @@ export function LaboratoryShell({
   search?: string;
   onSearchChange?: (value: string) => void;
 }) {
-  const navigate = useNavigate();
+  const { name, userName, initials } = useOrganization("laboratory");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [showAlerts, setShowAlerts] = useState(false);
   const notificationItems = useLabNotifications();
   const unreadCount = notificationItems.filter((item) => item.unread).length;
   const [showProfile, setShowProfile] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const openSection = (label: string) => {
     setMobileOpen(false);
@@ -54,7 +57,7 @@ export function LaboratoryShell({
       }
     >
       <Link
-        to="/dashboard"
+        to="/lab/dashboard"
         onClick={() => setMobileOpen(false)}
         className={
           "flex shrink-0 items-center border-b border-[#e9edf3] " +
@@ -226,7 +229,7 @@ export function LaboratoryShell({
                     </button>
                   )}
                   <Link
-                    to="/notifications"
+                    to="/lab/notifications"
                     onClick={() => setShowAlerts(false)}
                     className="mt-3 block text-xs font-semibold text-[#155eef]"
                   >
@@ -246,11 +249,11 @@ export function LaboratoryShell({
                 className="flex min-w-0 items-center gap-[10px] text-left"
               >
                 <span className="flex size-[23px] shrink-0 items-center justify-center rounded-full bg-[#155eef] text-[9px] font-bold text-white">
-                  CE
+                  {initials}
                 </span>
                 <span className="hidden max-w-[85px] flex-col md:flex">
                   <span className="truncate text-[10px] leading-[14px] font-semibold text-[#23324b]">
-                    MedCore Diagn...
+                    {name}
                   </span>
                   <span className="truncate text-[8px] leading-[12px] text-[#94a3b8]">
                     Lab Administrator
@@ -260,16 +263,17 @@ export function LaboratoryShell({
               </button>
               {showProfile && (
                 <div className="absolute top-10 right-0 z-40 w-[225px] rounded-xl border border-[#e9edf3] bg-white p-4 shadow-xl">
-                  <strong className="text-sm">MedCore Diagnostics</strong>
-                  <p className="mt-1 text-xs text-[#7890aa]">
-                    Lab Administrator · Preview
-                  </p>
+                  <strong className="text-sm break-words">{name}</strong>
+                  <p className="mt-1 text-xs text-[#7890aa]">{userName}</p>
                   <button
                     type="button"
                     className="mt-3 text-xs font-medium text-[#155eef]"
-                    onClick={() => navigate("/")}
+                    onClick={() => {
+                      setShowProfile(false);
+                      setLogoutOpen(true);
+                    }}
                   >
-                    Return to sign in
+                    Log out
                   </button>
                 </div>
               )}
@@ -293,6 +297,7 @@ export function LaboratoryShell({
         )}
         <main>{children}</main>
       </div>
+      <LogoutDialog open={logoutOpen} onOpenChange={setLogoutOpen} />
     </div>
   );
 }

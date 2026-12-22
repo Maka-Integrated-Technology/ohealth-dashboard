@@ -1,5 +1,7 @@
 import axiosInstance from "~/lib/config/axios";
 import { unwrapApiData, type ApiEnvelope } from "~/lib/utils/api-response";
+import { verificationApi } from "~/features/verification/api";
+import type { ProfessionalDocumentType } from "~/features/verification/types";
 import type {
   ConsultationType,
   OnboardingFormValues,
@@ -39,23 +41,11 @@ async function findSpecialityId(name: Specialization): Promise<string> {
 }
 
 async function uploadVerificationDocument(
-  documentType: "professional_license" | "government_id",
+  documentType: ProfessionalDocumentType,
   document: UploadedDocument
 ): Promise<void> {
-  if (!document.file) {
-    // A document restored from sessionStorage across a reload has no File
-    // object (see hooks.ts) — nothing new to upload in that case.
-    return;
-  }
-
-  const formData = new FormData();
-  formData.append("file", document.file, document.name);
-
-  await axiosInstance.post(
-    `/api/professionals/me/verification-documents/${documentType}`,
-    formData,
-    { headers: { "Content-Type": "multipart/form-data" } }
-  );
+  if (!document.file) throw new Error(`Please choose ${document.name} again.`);
+  await verificationApi.uploadProfessionalDocument(documentType, document.file);
 }
 
 export interface SubmitOnboardingParams {

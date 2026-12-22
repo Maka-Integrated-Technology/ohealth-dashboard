@@ -10,6 +10,8 @@ import {
   type SignupIntent,
 } from "~/features/auth/intents";
 import { useRegistrationBootstrap, useSignUp } from "~/features/auth/hooks";
+import { OrganizationSignUp } from "./organization-sign-up";
+import { TermsNotice } from "./terms-notice";
 
 export function SignUpForm() {
   const signUp = useSignUp();
@@ -21,11 +23,6 @@ export function SignUpForm() {
     lastName: "",
     email: "",
     password: "",
-    organizationName: "",
-    registrationNumber: "",
-    location: "",
-    contactEmail: "",
-    contactPhone: "",
   });
   const set = (key: keyof typeof values) => (value: string) =>
     setValues((current) => ({ ...current, [key]: value }));
@@ -41,23 +38,8 @@ export function SignUpForm() {
       accepted_terms_version: bootstrap.data.terms.version,
       accepted_privacy_version: bootstrap.data.privacy.version,
     };
-    signUp.mutate(
-      isOrganizationIntent(intent)
-        ? {
-            ...common,
-            intent,
-            organization: {
-              name: values.organizationName.trim(),
-              registration_number: values.registrationNumber.trim(),
-              location: values.location.trim(),
-              contact_email: values.contactEmail.trim(),
-              ...(values.contactPhone.trim()
-                ? { contact_phone: values.contactPhone.trim() }
-                : {}),
-            },
-          }
-        : { ...common, intent }
-    );
+    if (isOrganizationIntent(intent)) return;
+    signUp.mutate({ payload: { ...common, intent } });
   }
 
   if (step === "intent")
@@ -70,6 +52,13 @@ export function SignUpForm() {
             onContinue={() => setStep("details")}
           />
         </section>
+        <Footer />
+      </>
+    );
+  if (isOrganizationIntent(intent))
+    return (
+      <>
+        <OrganizationSignUp intent={intent} onBack={() => setStep("intent")} />
         <Footer />
       </>
     );
@@ -106,41 +95,6 @@ export function SignUpForm() {
               required
             />
           </div>
-          {isOrganizationIntent(intent) ? (
-            <>
-              <Field
-                label="Organization name"
-                value={values.organizationName}
-                onChange={set("organizationName")}
-                required
-              />
-              <Field
-                label="Registration number"
-                value={values.registrationNumber}
-                onChange={set("registrationNumber")}
-                required
-              />
-              <Field
-                label="Location"
-                value={values.location}
-                onChange={set("location")}
-                required
-              />
-              <Field
-                label="Organization email"
-                type="email"
-                value={values.contactEmail}
-                onChange={set("contactEmail")}
-                required
-              />
-              <Field
-                label="Organization phone (optional)"
-                type="tel"
-                value={values.contactPhone}
-                onChange={set("contactPhone")}
-              />
-            </>
-          ) : null}
           <Field
             label="Email address"
             type="email"
@@ -159,32 +113,15 @@ export function SignUpForm() {
             <PasswordInput
               id="signup-password"
               required
-              minLength={15}
+              minLength={8}
               autoComplete="new-password"
               placeholder="Create a password"
               value={values.password}
               onChange={(event) => set("password")(event.target.value)}
               className="h-12 rounded-xl bg-slate-50 px-4"
             />
-            <p className="text-xs text-slate-500">
-              Use at least 15 characters.
-            </p>
+            <p className="text-xs text-slate-500">Use at least 8 characters.</p>
           </div>
-          {bootstrap.isError ? (
-            <div
-              role="alert"
-              className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-            >
-              <p>We couldn&apos;t load the latest terms right now.</p>
-              <button
-                type="button"
-                onClick={() => void bootstrap.refetch()}
-                className="mt-2 min-h-11 font-semibold underline underline-offset-4"
-              >
-                Try again
-              </button>
-            </div>
-          ) : null}
           <Button
             type="submit"
             disabled={
@@ -198,17 +135,10 @@ export function SignUpForm() {
                 ? "Creating account…"
                 : "Continue"}
           </Button>
-          <p className="text-center text-xs leading-5 text-slate-500">
-            By signing up, you agree to our{" "}
-            <Link
-              to="/terms"
-              target="_blank"
-              className="font-semibold text-slate-700"
-            >
-              Terms and Conditions
-            </Link>{" "}
-            and Privacy Policy.
-          </p>
+          <TermsNotice
+            isError={bootstrap.isError}
+            onRetry={() => void bootstrap.refetch()}
+          />
         </form>
       </section>
       {intent === "healthcare_professional" ? (
