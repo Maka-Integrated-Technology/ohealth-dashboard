@@ -29,15 +29,13 @@ Each portal is a separate build selected at build time by `VITE_ROUTE`:
 
 ```bash
 npm install
-cp .env.example .env.local   # defaults work as-is — see note below
+cp .env.example .env         # starts with mock data — see note below
 npm run dev                  # Medical Professional (default), http://localhost:5100
 ```
 
-> No real backend needed to run this locally. There isn't one wired up yet —
-> `/api/appointments/*` requests are intercepted and served by **MSW**
-> (`app/mocks/handlers/appointments.ts`), which starts automatically in dev.
-> Leave `VITE_API_BASE_URL` empty until the real API is ready; just fill it
-> in when it is.
+> With `VITE_ENABLE_MSW=true` the app uses built-in mock data and needs no
+> backend. Set it to `false` to call the API at `VITE_API_BASE_URL`; the dev
+> server forwards `/api` requests there. Restart it after changing the file.
 
 ## Running the different dashboards
 
@@ -79,8 +77,6 @@ Opt-in SSH deploys run on pushes to `staging` and `main` via
 
 ## Documentation
 
-- [Laboratory Review](docs/laboratory-review.md) — UI and behavior tests, URL state,
-  and preview limitations.
 - [Progress](docs/progress.md) — what's built, what's still mocked, what's
   next.
 - [Setup & Local Development](docs/setup.md) — prerequisites, environment

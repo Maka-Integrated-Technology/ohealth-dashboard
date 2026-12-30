@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { focusManager } from "@tanstack/react-query";
 import { PasswordInput } from "~/components/shared/password-input";
 import { Button } from "~/components/ui/button";
 import {
@@ -40,13 +41,28 @@ function PasswordField({
   );
 }
 
-export function EnableMfaDialog({ onClose }: { onClose: () => void }) {
+interface MfaDialogProps {
+  onClose: () => void;
+  /** The backend ends every session once this changes, so sign out here. */
+  onChanged: () => void;
+}
+
+export function EnableMfaDialog({ onClose, onChanged }: MfaDialogProps) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const begin = useBeginMfa();
   const confirm = useConfirmMfa();
   const enrollment = begin.data;
   const recoveryCodes = confirm.data;
+  const showsCodes = Boolean(recoveryCodes);
+
+  // The session has already ended, so a refetch on returning to the tab would
+  // redirect to login and lose the codes before they are saved.
+  useEffect(() => {
+    if (!showsCodes) return;
+    focusManager.setFocused(false);
+    return () => focusManager.setFocused(undefined);
+  }, [showsCodes]);
 
   function handlePassword(event: FormEvent) {
     event.preventDefault();
@@ -59,7 +75,7 @@ export function EnableMfaDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Dialog open onOpenChange={onClose}>
+    <Dialog open onOpenChange={recoveryCodes ? onChanged : onClose}>
       <DialogContent
         className={CONTENT_CLASS}
         onInteractOutside={(event) => event.preventDefault()}
@@ -71,7 +87,8 @@ export function EnableMfaDialog({ onClose }: { onClose: () => void }) {
             </DialogTitle>
             <DialogDescription>
               Two-factor authentication is on. Each code works once if you lose
-              your phone. They will not be shown again.
+              your phone. They will not be shown again. You will then sign in
+              again.
             </DialogDescription>
             <ul className="bg-muted grid gap-2 rounded-lg p-4 font-mono text-xs sm:grid-cols-2">
               {recoveryCodes.map((item) => (
@@ -80,7 +97,7 @@ export function EnableMfaDialog({ onClose }: { onClose: () => void }) {
                 </li>
               ))}
             </ul>
-            <Button className="h-10" onClick={onClose}>
+            <Button className="h-10" onClick={onChanged}>
               I have saved them
             </Button>
           </>
@@ -143,14 +160,14 @@ export function EnableMfaDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function DisableMfaDialog({ onClose }: { onClose: () => void }) {
+export function DisableMfaDialog({ onClose, onChanged }: MfaDialogProps) {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const { mutate: disableMfa, isPending } = useDisableMfa();
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    disableMfa({ password, code }, { onSuccess: onClose });
+    disableMfa({ password, code }, { onSuccess: onChanged });
   }
 
   return (

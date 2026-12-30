@@ -1,19 +1,21 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { Button } from "~/components/ui/button";
-import { readAuthFlow } from "~/lib/auth/flow-state";
+import { readAuthFlow, readVerificationFlow } from "~/lib/auth/flow-state";
 import { BackToLogin } from "~/components/auth/back-to-login";
 import { ResendCode } from "~/components/auth/resend-code";
 import { useVerifyChallenge } from "~/features/auth/hooks";
+import { isCodeRejected } from "~/lib/utils/error-handler";
 import { OtpInput } from "~/features/auth/otp-input";
 
 export function VerifyEmailForm() {
-  const [flow, setFlow] = useState(() => readAuthFlow());
+  const [flow, setFlow] = useState(readVerificationFlow);
   const [code, setCode] = useState("");
   const verify = useVerifyChallenge();
+  const codeRejected = isCodeRejected(verify.error);
   const isLogin = flow.challenge?.challenge_kind === "login";
 
-  const email = flow.email ?? flow.challenge?.email;
+  const email = flow.email ?? flow.challenge?.delivery_target;
   const digits = useMemo(() => code.replace(/\D/g, "").slice(0, 6), [code]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -22,7 +24,7 @@ export function VerifyEmailForm() {
     verify.mutate({ challenge_id: flow.challenge.challenge_id, code: digits });
   }
 
-  if (!flow.challenge || !email) {
+  if (!flow.challenge) {
     return (
       <>
         <h1 className="mt-8 text-2xl font-semibold">Verification expired</h1>
@@ -46,7 +48,10 @@ export function VerifyEmailForm() {
         {isLogin
           ? "We’ve sent a log in code to"
           : "Enter the 6-digit code sent to"}{" "}
-        <strong className="break-all text-slate-900">{email}</strong>.
+        <strong className="break-all text-slate-900">
+          {email ?? "your email address"}
+        </strong>
+        .
       </p>
       <form onSubmit={submit} className="mt-8 space-y-4 text-left">
         <label
@@ -55,10 +60,12 @@ export function VerifyEmailForm() {
         >
           Verification code
         </label>
-        <OtpInput value={digits} onChange={setCode} invalid={verify.isError} />
+        <OtpInput value={digits} onChange={setCode} invalid={codeRejected} />
         {verify.isError ? (
           <p role="alert" className="text-sm text-red-600">
-            That code could not be verified. Check it and try again.
+            {codeRejected
+              ? "That code could not be verified. Check it and try again."
+              : "We couldn’t check your code right now. Please try again later."}
           </p>
         ) : null}
         <Button

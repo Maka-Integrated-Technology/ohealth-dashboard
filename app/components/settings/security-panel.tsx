@@ -101,10 +101,16 @@ export function SecurityPanel() {
       </SettingsCard>
 
       {mfaDialog === "enable" && (
-        <EnableMfaDialog onClose={() => setMfaDialog(null)} />
+        <EnableMfaDialog
+          onClose={() => setMfaDialog(null)}
+          onChanged={() => logout()}
+        />
       )}
       {mfaDialog === "disable" && (
-        <DisableMfaDialog onClose={() => setMfaDialog(null)} />
+        <DisableMfaDialog
+          onClose={() => setMfaDialog(null)}
+          onChanged={() => logout()}
+        />
       )}
     </>
   );

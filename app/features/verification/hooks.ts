@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { useNavigate } from "react-router";
 import { authApi } from "~/features/auth/api";
 import { resolvePostAuthRoute } from "~/features/auth/resolve-post-auth-route";
@@ -25,7 +26,9 @@ export function useOrganizationVerification(
     queryKey: QUERY_KEYS.verification.organization(organizationId),
     queryFn: () => verificationApi.getOrganization(organizationId),
     enabled,
-    retry: 1,
+    // A 403 means two-factor is still off; asking again will not change that.
+    retry: (count, error) =>
+      count < 1 && !(isAxiosError(error) && error.response?.status === 403),
   });
 }
 

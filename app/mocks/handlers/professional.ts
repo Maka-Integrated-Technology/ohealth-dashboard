@@ -146,16 +146,14 @@ export const professionalHandlers = [
     setup.add_profile_photo = true;
     return HttpResponse.json({ data: null });
   }),
-  http.patch("/api/auth/me", async ({ request }) => {
+  http.patch("/api/auth/me/professional-profile", async ({ request }) => {
     const body = (await request.json()) as {
       first_name?: string;
       last_name?: string;
-      phone?: string;
     };
     updateMockAccount(({ account }) => {
       account.first_name = body.first_name ?? account.first_name;
       account.last_name = body.last_name ?? account.last_name;
-      account.profile.phone = body.phone ?? account.profile.phone;
     });
     return HttpResponse.json({ data: null });
   }),

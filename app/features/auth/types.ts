@@ -19,7 +19,8 @@ export type ChallengeKind = "signup" | "login" | "recovery" | "oauth";
 export interface AuthChallenge {
   challenge_id: string;
   challenge_kind?: ChallengeKind;
-  email?: string;
+  /** Masked address the code was sent to. */
+  delivery_target?: string;
   expires_in_seconds?: number;
   flow_expires_in_seconds?: number;
   resend_after_seconds?: number;
@@ -54,11 +55,11 @@ export interface RegistrationBootstrap {
     label: string;
   }>;
   terms: {
-    document_type: "terms";
+    document_type: "terms_of_service";
     version: string;
   };
   privacy: {
-    document_type: "privacy";
+    document_type: "privacy_policy";
     version: string;
   };
 }
@@ -109,25 +110,26 @@ export interface VerifyMfaPayload {
 
 export interface CompleteGoogleOAuthPayload {
   transaction_id: string;
+  transaction_token: string;
   id_token: string;
-  nonce: string;
 }
 
-export interface GoogleTransactionPayload {
+export interface GoogleSignUpDetails {
+  intent: PersonaSignUpPayload["intent"];
+  accepted_terms_version: string;
+  accepted_privacy_version: string;
+}
+
+export type GoogleTransactionPayload = {
   consumer: "web";
   audience: string;
-  operation: "signin" | "signup";
-  account_intent?: Extract<
-    AccountIntent,
-    "patient" | "healthcare_professional"
-  >;
-  legal_document_versions?: Record<string, string>;
-}
+} & ({ operation: "signin" } | ({ operation: "signup" } & GoogleSignUpDetails));
 
 export interface GoogleTransaction {
   transaction_id: string;
+  transaction_token: string;
   nonce: string;
-  authorization_url?: string;
+  expires_in_seconds: number;
 }
 
 export interface MembershipContext {
@@ -148,5 +150,5 @@ export type AuthSession = BrowserSession;
 export interface ResetPasswordPayload {
   challenge_id: string;
   code: string;
-  password: string;
+  newPassword: string;
 }

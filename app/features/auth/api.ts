@@ -70,7 +70,8 @@ export const authApi = {
   login: async (payload: LoginPayload): Promise<LoginResult> => {
     const { data } = await axiosInstance.post<ApiEnvelope<unknown>>(
       "/api/auth/login",
-      payload
+      payload,
+      { skipAuthRefresh: true }
     );
     const result = unwrapApiData(data);
     if (isMfaChallenge(result))
@@ -121,11 +122,9 @@ export const authApi = {
     return unwrapApiData(data);
   },
 
-  forgotPassword: async (email: string): Promise<AuthChallenge | null> => {
-    const { data } = await axiosInstance.post<
-      ApiEnvelope<AuthChallenge | null>
-    >("/api/auth/forgot-password", { email });
-    return unwrapApiData(data);
+  /** Replies the same way for unknown emails; the reset link is emailed. */
+  forgotPassword: async (email: string): Promise<void> => {
+    await axiosInstance.post("/api/auth/forgot-password", { email });
   },
 
   resendForgotPassword: async (
@@ -168,11 +167,9 @@ export const authApi = {
     return unwrapApiData(data);
   },
 
-  updatePhone: async (phone: string): Promise<void> => {
-    await axiosInstance.patch("/api/auth/me", { phone });
-  },
-
   logout: async (): Promise<void> => {
-    await axiosInstance.post("/api/auth/browser/logout");
+    await axiosInstance.post("/api/auth/browser/logout", undefined, {
+      skipAuthRefresh: true,
+    });
   },
 };

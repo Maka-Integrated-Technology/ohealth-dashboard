@@ -5,7 +5,6 @@ import type {
   Appointment,
   NextAppointment,
   TodayAppointment,
-  UpcomingAppointment,
   ConsultationDetail,
 } from "./types";
 
@@ -45,13 +44,6 @@ export const appointmentsApi = {
       "/api/appointments/today"
     );
     return ensureArray<TodayAppointment>(data);
-  },
-
-  getUpcoming: async (): Promise<UpcomingAppointment[]> => {
-    const { data } = await axiosInstance.get<unknown>(
-      "/api/appointments/upcoming"
-    );
-    return ensureArray<UpcomingAppointment>(data);
   },
 
   getRequests: async (): Promise<AppointmentRequestsResponse> => {

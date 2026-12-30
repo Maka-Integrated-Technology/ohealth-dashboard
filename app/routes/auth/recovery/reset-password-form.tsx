@@ -10,12 +10,12 @@ import { Button } from "~/components/ui/button";
 import { useResetPassword } from "~/features/auth/hooks";
 import { OtpInput } from "~/features/auth/otp-input";
 import { newPasswordFields } from "~/features/auth/schemas";
-import { readFlowState } from "~/lib/auth/flow-state";
+import { readFlowState, readRecoveryFlow } from "~/lib/auth/flow-state";
 
 const passwordSchema = Yup.object(newPasswordFields);
 
 export function ResetPasswordForm() {
-  const [flow, setFlow] = useState(() => readFlowState("recovery"));
+  const [flow, setFlow] = useState(readRecoveryFlow);
   const [step, setStep] = useState<"code" | "password">("code");
   const [code, setCode] = useState("");
   const reset = useResetPassword();
@@ -25,7 +25,7 @@ export function ResetPasswordForm() {
     onSubmit: ({ password }) => {
       if (!flow?.challengeId) return;
       reset.mutate(
-        { challenge_id: flow.challengeId, code, password },
+        { challenge_id: flow.challengeId, code, newPassword: password },
         {
           // The code is only checked with the new password, so let it be fixed.
           onError: () => {
@@ -56,9 +56,7 @@ export function ResetPasswordForm() {
       <>
         <h1 className="mt-8 text-2xl font-semibold">Check your email</h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">
-          If an account exists for{" "}
-          <strong className="break-all text-slate-900">{flow.email}</strong>,
-          we&apos;ve sent a verification code.
+          Enter the 6-digit code from your password reset email.
         </p>
         <form
           className="mt-8 space-y-4"

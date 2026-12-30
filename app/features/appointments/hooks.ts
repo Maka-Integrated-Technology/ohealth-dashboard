@@ -25,14 +25,6 @@ export function useTodayAppointments(options?: { enabled?: boolean }) {
   });
 }
 
-export function useUpcomingAppointments() {
-  return useQuery({
-    queryKey: QUERY_KEYS.appointments.upcoming(),
-    queryFn: appointmentsApi.getUpcoming,
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
 export function useAppointmentRequests(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: QUERY_KEYS.appointments.requests(),

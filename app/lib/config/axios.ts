@@ -16,6 +16,7 @@ declare module "axios" {
 
 const BROWSER_CLIENT_HEADER = "X-OHealth-Client";
 const REFRESH_PATH = "/api/auth/browser/refresh";
+const LOGOUT_PATH = "/api/auth/browser/logout";
 
 const axiosInstance = axios.create({
   baseURL: ENV_CONFIG.apiBaseUrl ?? "",
@@ -30,13 +31,15 @@ const axiosInstance = axios.create({
 axiosRetry(axiosInstance, {
   retries: 2,
   retryDelay: axiosRetry.exponentialDelay,
-  retryCondition: (error) =>
-    axiosRetry.isNetworkOrIdempotentRequestError(error),
+  // Repeating a POST could create a second account or use up a one-time code.
+  retryCondition: axiosRetry.isIdempotentRequestError,
 });
 
 axiosInstance.interceptors.request.use((config) => {
   const token = getAccessToken();
-  if (token) config.headers.set("Authorization", `Bearer ${token}`);
+  // Sign-out is authorised by the cookie alone; the API rejects a token there.
+  if (token && config.url !== LOGOUT_PATH)
+    config.headers.set("Authorization", `Bearer ${token}`);
   config.headers.set(BROWSER_CLIENT_HEADER, "browser");
   return config;
 });

@@ -51,8 +51,8 @@ export const authHandlers = [
           { intent: "laboratory", label: "Laboratory" },
           { intent: "hospital", label: "Hospital" },
         ],
-        terms: { document_type: "terms", version: "2026-01" },
-        privacy: { document_type: "privacy", version: "2026-01" },
+        terms: { document_type: "terms_of_service", version: "2026-01" },
+        privacy: { document_type: "privacy_policy", version: "2026-01" },
       },
     });
   }),
@@ -65,7 +65,7 @@ export const authHandlers = [
     };
     registerMockAccount(body.email, body.intent);
     return HttpResponse.json({
-      data: { ...challenge("signup"), email: body.email },
+      data: { ...challenge("signup"), delivery_target: body.email },
     });
   }),
 
@@ -95,7 +95,7 @@ export const authHandlers = [
       return HttpResponse.json({ data: result });
     }
     return HttpResponse.json({
-      data: { ...challenge("login"), email: body.email },
+      data: challenge("login"),
     });
   }),
 
@@ -120,12 +120,32 @@ export const authHandlers = [
     );
   }),
 
-  http.post("/api/auth/forgot-password", async ({ request }) => {
+  http.post("/api/auth/forgot-password", async () => {
     await delay(MOCK_DELAY_MS);
-    const body = (await request.json()) as { email?: string };
+    console.info(
+      `Mock reset link: /reset-password?challenge_id=${challenge("recovery").challenge_id}`
+    );
+    return HttpResponse.json({ data: {} }, { status: 202 });
+  }),
+
+  http.post("/api/auth/oauth/google/transactions", async () => {
+    await delay(MOCK_DELAY_MS);
     return HttpResponse.json({
-      data: { ...challenge("recovery"), email: body.email },
+      data: {
+        transaction_id: crypto.randomUUID(),
+        transaction_token: "mock-transaction-token",
+        nonce: crypto.randomUUID(),
+        expires_in_seconds: 300,
+      },
     });
+  }),
+
+  http.post("/api/auth/browser/oauth/google/complete", async () => {
+    await delay(MOCK_DELAY_MS);
+    return HttpResponse.json(
+      { data: { ...session(), account_context: activateMockAccount() } },
+      { headers: refreshHeaders }
+    );
   }),
 
   http.post("/api/auth/forgot-password/resend", async () => {

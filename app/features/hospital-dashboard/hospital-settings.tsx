@@ -109,19 +109,25 @@ const sampleStaff: StaffMember[] = [
 ];
 
 const prefTypes = [
+  "Appointments",
   "Cancellations",
   "Verification Updates",
   "New Reviews",
+  "Laboratory",
+  "Prescriptions",
   "System Announcements",
 ] as const;
 type PrefType = (typeof prefTypes)[number];
 type Channel = "inApp" | "email";
 type Preferences = Record<PrefType, Record<Channel, boolean>>;
 const samplePreferences: Preferences = {
+  Appointments: { inApp: true, email: true },
   Cancellations: { inApp: true, email: true },
   "Verification Updates": { inApp: true, email: true },
-  "New Reviews": { inApp: true, email: false },
-  "System Announcements": { inApp: true, email: true },
+  "New Reviews": { inApp: true, email: true },
+  Laboratory: { inApp: true, email: true },
+  Prescriptions: { inApp: true, email: true },
+  "System Announcements": { inApp: true, email: false },
 };
 
 const sections: {

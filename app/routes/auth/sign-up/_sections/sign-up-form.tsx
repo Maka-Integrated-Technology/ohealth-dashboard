@@ -148,7 +148,15 @@ export function SignUpForm() {
             or continue with
             <span className="h-px flex-1 bg-slate-200" />
           </div>
-          <GoogleSignInButton />
+          {bootstrap.data ? (
+            <GoogleSignInButton
+              signUp={{
+                intent,
+                accepted_terms_version: bootstrap.data.terms.version,
+                accepted_privacy_version: bootstrap.data.privacy.version,
+              }}
+            />
+          ) : null}
         </>
       ) : null}
       <Footer />

@@ -1,5 +1,6 @@
 export const ENV_CONFIG = {
-  apiBaseUrl: import.meta.env?.VITE_API_BASE_URL,
+  // In dev, requests stay on this origin and vite.config.ts forwards them.
+  apiBaseUrl: import.meta.env?.DEV ? "" : import.meta.env?.VITE_API_BASE_URL,
   googleClientId: import.meta.env?.VITE_GOOGLE_CLIENT_ID,
 };
 

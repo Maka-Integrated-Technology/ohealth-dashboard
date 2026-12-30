@@ -30,9 +30,6 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const schema = Yup.object({
   firstName: Yup.string().trim().max(100).required("First name is required"),
   lastName: Yup.string().trim().max(100).required("Last name is required"),
-  phone: Yup.string()
-    .trim()
-    .matches(/^\+?[0-9\s().-]{7,32}$/, "Enter a valid phone number"),
   years: Yup.number()
     .typeError("Enter a whole number")
     .integer("Enter a whole number")
@@ -164,7 +161,6 @@ function ProfileForm({ account, profile }: PanelProps) {
         account: {
           first_name: values.firstName.trim(),
           last_name: values.lastName.trim(),
-          phone: values.phone.trim() || undefined,
         },
         profile: {
           speciality_id: values.specialityId,
@@ -208,7 +204,7 @@ function ProfileForm({ account, profile }: PanelProps) {
             name="phone"
             label="Phone number"
             type="tel"
-            autoComplete="tel"
+            disabled
           />
           <div className="min-w-0 space-y-1.5">
             <label

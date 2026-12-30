@@ -26,10 +26,8 @@ ohealth-dashboard/
 │   │       ├── input.tsx
 │   │       ├── label.tsx
 │   │       ├── popover.tsx
-│   │       ├── progress.tsx
 │   │       ├── scroll-area.tsx
 │   │       ├── select.tsx
-│   │       ├── separator.tsx
 │   │       ├── sheet.tsx
 │   │       ├── skeleton.tsx
 │   │       ├── sonner.tsx
@@ -37,21 +35,19 @@ ohealth-dashboard/
 │   │       ├── tabs.tsx
 │   │       └── tooltip.tsx
 │   ├── features/               # Domain feature modules
-│   │   └── example/
+│   │   └── <domain>/
 │   │       ├── api.ts          # Axios calls for this domain
 │   │       ├── hooks.ts        # useQuery / useMutation wrappers
 │   │       └── types.ts        # Request param + response types
 │   ├── hooks/                  # Shared React hooks
 │   │   ├── use-custom-search-params.ts
 │   │   ├── use-debounce.ts
-│   │   ├── use-mobile.ts
 │   │   └── use-online-status.ts
 │   ├── lib/
 │   │   ├── config/
 │   │   │   └── axios.ts        # Shared Axios instance with retry
 │   │   └── utils/
 │   │       ├── constants.ts    # ENV_CONFIG, breakpoint constants
-│   │       ├── cookie.ts       # getCookie, hasCookie helpers
 │   │       ├── error-handler.ts # API error classification + handling
 │   │       ├── helpers.ts      # cn, truncate, capitalize, slugify, …
 │   │       ├── query-keys.ts   # Centralised TanStack Query key factory

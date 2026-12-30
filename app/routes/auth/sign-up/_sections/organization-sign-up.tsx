@@ -52,7 +52,6 @@ export function OrganizationSignUp({
       if (!bootstrap.data) return;
       const organization = details.values;
       signUp.mutate({
-        phone: values.phone.trim(),
         payload: {
           intent,
           first_name: values.firstName.trim(),

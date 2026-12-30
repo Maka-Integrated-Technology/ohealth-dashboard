@@ -68,10 +68,10 @@ export async function submitProfessionalOnboarding(
     );
   }
 
-  await axiosInstance.patch("/api/auth/me", {
+  // The backend has no field for a phone number yet, so it is not sent.
+  await axiosInstance.patch("/api/auth/me/professional-profile", {
     first_name: values.firstName,
     last_name: values.lastName,
-    phone: values.phoneNumber,
     country: values.country,
   });
 

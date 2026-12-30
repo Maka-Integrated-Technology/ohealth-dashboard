@@ -9,6 +9,7 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { useMfaChallenge, useVerifyMfa } from "~/features/auth/hooks";
 import { OtpInput } from "~/features/auth/otp-input";
+import { isCodeRejected } from "~/lib/utils/error-handler";
 
 const CODE_PATTERN = { totp: /^\d{6}$/, recovery: /^[A-Za-z0-9_-]{22}$/ };
 
@@ -17,6 +18,7 @@ export function MfaForm() {
   const verify = useVerifyMfa();
   const [method, setMethod] = useState<keyof typeof CODE_PATTERN>("totp");
   const [code, setCode] = useState("");
+  const codeRejected = isCodeRejected(verify.error);
   const isTotp = method === "totp";
 
   if (!challenge)
@@ -51,13 +53,13 @@ export function MfaForm() {
           <OtpInput
             value={code}
             onChange={setCode}
-            invalid={verify.isError}
+            invalid={codeRejected}
             aria-label="Authenticator code"
           />
         ) : (
           <Input
             aria-label="Recovery code"
-            aria-invalid={verify.isError}
+            aria-invalid={codeRejected}
             autoComplete="off"
             maxLength={22}
             value={code}
@@ -67,7 +69,9 @@ export function MfaForm() {
         )}
         {verify.isError ? (
           <p role="alert" className="text-sm text-red-600">
-            That code could not be verified. Check it and try again.
+            {codeRejected
+              ? "That code could not be verified. Check it and try again."
+              : "We couldn’t check your code right now. Please try again later."}
           </p>
         ) : null}
         <Button

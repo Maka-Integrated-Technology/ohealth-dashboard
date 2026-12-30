@@ -5,7 +5,6 @@ import type {
   AppointmentRequestsResponse,
   NextAppointment,
   TodayAppointment,
-  UpcomingAppointment,
   ConsultationDetail,
 } from "~/features/appointments/types";
 
@@ -207,45 +206,6 @@ const todayAppointments: TodayAppointment[] = [
     status: "pending",
     lastAppointment: "10th Feb, 2026",
     dateRegistered: "20th Jan, 2026",
-  },
-];
-
-const upcomingAppointments: UpcomingAppointment[] = [
-  {
-    id: "up-001",
-    patientName: "Ugwu Felicia",
-    patientInitials: "UF",
-    consultationType: "Video",
-    startsAt: new Date("2026-06-14T10:30:00").toISOString(),
-    endsAt: new Date("2026-06-14T11:30:00").toISOString(),
-    status: "confirmed",
-  },
-  {
-    id: "up-002",
-    patientName: "Oladapo Adeniyi",
-    patientInitials: "OA",
-    consultationType: "Video",
-    startsAt: new Date("2026-06-14T14:00:00").toISOString(),
-    endsAt: new Date("2026-06-14T15:00:00").toISOString(),
-    status: "pending",
-  },
-  {
-    id: "up-003",
-    patientName: "John Adams",
-    patientInitials: "JA",
-    consultationType: "In-Person",
-    startsAt: new Date("2026-06-15T13:00:00").toISOString(),
-    endsAt: new Date("2026-06-15T15:00:00").toISOString(),
-    status: "confirmed",
-  },
-  {
-    id: "up-004",
-    patientName: "Sarah Morgan",
-    patientInitials: "SM",
-    consultationType: "Chat",
-    startsAt: new Date("2026-06-16T15:15:00").toISOString(),
-    endsAt: new Date("2026-06-16T15:45:00").toISOString(),
-    status: "pending",
   },
 ];
 
@@ -517,11 +477,6 @@ export const appointmentHandlers = [
   http.get("/api/appointments/today", async () => {
     await delay(MOCK_NETWORK_DELAY_MS);
     return HttpResponse.json(todayAppointments);
-  }),
-
-  http.get("/api/appointments/upcoming", async () => {
-    await delay(MOCK_NETWORK_DELAY_MS);
-    return HttpResponse.json(upcomingAppointments);
   }),
 
   http.get("/api/appointments/requests", async () => {

@@ -8,7 +8,7 @@ import type {
 } from "./types";
 
 export interface UpdateProfessionalAccountParams {
-  account: { first_name: string; last_name: string; phone?: string };
+  account: { first_name: string; last_name: string };
   profile: Pick<
     ProfessionalProfile,
     | "speciality_id"
@@ -83,7 +83,7 @@ export const accountApi = {
     account,
     profile,
   }: UpdateProfessionalAccountParams): Promise<void> => {
-    await axiosInstance.patch("/api/auth/me", account);
+    await axiosInstance.patch("/api/auth/me/professional-profile", account);
     await axiosInstance.put("/api/professionals/me/profile", profile);
   },
   uploadPhoto: async (file: File): Promise<void> => {

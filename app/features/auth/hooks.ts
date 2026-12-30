@@ -16,6 +16,7 @@ import { resolvePostAuthRoute } from "./resolve-post-auth-route";
 import type {
   AccountIntent,
   AuthChallenge,
+  GoogleSignUpDetails,
   LoginPayload,
   MfaChallenge,
   SignUpPayload,
@@ -39,15 +40,14 @@ export function useSignUp() {
   const navigate = useNavigate();
 
   return useMutation({
-    mutationFn: ({ payload }: { payload: SignUpPayload; phone?: string }) =>
+    mutationFn: ({ payload }: { payload: SignUpPayload }) =>
       authApi.signUp(payload),
-    onSuccess: (challenge: AuthChallenge, { payload, phone }) => {
+    onSuccess: (challenge: AuthChallenge, { payload }) => {
       writeFlowState("signup", {
-        phone,
         challengeId: challenge.challenge_id,
         email: payload.email,
         intent: payload.intent,
-        deliveryTarget: challenge.email ?? payload.email,
+        deliveryTarget: challenge.delivery_target ?? payload.email,
         resendAfterSeconds: challenge.resend_after_seconds,
       });
       void navigate("/verify-email");
@@ -67,7 +67,7 @@ export function useLogin() {
         writeFlowState("login", {
           challengeId: result.challenge.challenge_id,
           email: variables.email,
-          deliveryTarget: result.challenge.email ?? variables.email,
+          deliveryTarget: result.challenge.delivery_target ?? variables.email,
           resendAfterSeconds: result.challenge.resend_after_seconds,
         });
         void navigate("/verify-email");
@@ -111,14 +111,11 @@ export function useVerifyChallenge() {
         return;
       }
       if (result.kind !== "session") return;
-      const phone = readFlowState("signup")?.phone;
       await finishAuthentication(
         result.session.access_token,
         queryClient,
         navigate
       );
-      // The account already exists; a missing phone can be added in settings.
-      if (phone) await authApi.updatePhone(phone).catch(() => undefined);
     },
     onError: (error) => handleApiError(error),
   });
@@ -164,8 +161,8 @@ export function useResendCode() {
         writeFlowState(flowState.kind, {
           ...flowState,
           challengeId: challenge.challenge_id,
-          email: flowState.email ?? challenge.email,
-          deliveryTarget: challenge.email ?? flowState.deliveryTarget,
+          email: flowState.email ?? challenge.delivery_target,
+          deliveryTarget: challenge.delivery_target ?? flowState.deliveryTarget,
           resendAfterSeconds: challenge.resend_after_seconds,
         });
       }
@@ -190,22 +187,40 @@ export function useVerifyMfa() {
   });
 }
 
+const GOOGLE_TRANSACTION_REFRESH_MS = 4 * 60 * 1000;
+
+/**
+ * Google signs the transaction's nonce into its token, so the transaction must
+ * exist before the button is drawn. Each one works once and lasts five minutes.
+ */
+export function useGoogleTransaction(signUp?: GoogleSignUpDetails) {
+  return useQuery({
+    queryKey: ["auth", "google-transaction", signUp ?? "signin"],
+    queryFn: () => {
+      const client = {
+        consumer: "web",
+        audience: ENV_CONFIG.googleClientId,
+      } as const;
+      return authApi.googleTransaction(
+        signUp
+          ? { ...client, operation: "signup", ...signUp }
+          : { ...client, operation: "signin" }
+      );
+    },
+    enabled: Boolean(ENV_CONFIG.googleClientId),
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: GOOGLE_TRANSACTION_REFRESH_MS,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+}
+
 export function useGoogleLogin() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ token }: { token: string }) => {
-      const transaction = await authApi.googleTransaction({
-        consumer: "web",
-        audience: ENV_CONFIG.googleClientId,
-        operation: "signin",
-      });
-      return authApi.completeGoogleOAuth({
-        transaction_id: transaction.transaction_id,
-        id_token: token,
-        nonce: transaction.nonce,
-      });
-    },
+    mutationFn: authApi.completeGoogleOAuth,
     onSuccess: async (result) => {
       if ("mfa_challenge_id" in result) {
         queryClient.setQueryData(QUERY_KEYS.auth.mfa(), result);
@@ -215,8 +230,7 @@ export function useGoogleLogin() {
       if ("challenge_id" in result) {
         writeFlowState("oauth", {
           challengeId: result.challenge_id,
-          deliveryTarget: result.email,
-          email: result.email,
+          deliveryTarget: result.delivery_target,
           resendAfterSeconds: result.resend_after_seconds,
         });
         void navigate("/verify-email");
@@ -229,18 +243,8 @@ export function useGoogleLogin() {
 }
 
 export function useForgotPassword() {
-  const navigate = useNavigate();
   return useMutation({
     mutationFn: authApi.forgotPassword,
-    onSuccess: (challenge, email) => {
-      if (!challenge) return;
-      writeFlowState("recovery", {
-        challengeId: challenge.challenge_id,
-        email,
-        resendAfterSeconds: challenge.resend_after_seconds,
-      });
-      void navigate("/reset-password");
-    },
     onError: (error) => handleApiError(error),
   });
 }
