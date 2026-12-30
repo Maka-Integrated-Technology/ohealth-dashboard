@@ -1,5 +1,6 @@
 export interface ApiErrorResponse {
   error?: string;
+  error_code?: string;
   detail?: string;
   message?: string;
 }

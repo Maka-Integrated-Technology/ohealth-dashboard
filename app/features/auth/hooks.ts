@@ -1,3 +1,5 @@
+import { notifyError } from "~/lib/utils/toast";
+import { getGoogleFailure } from "./google-errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import {
@@ -52,7 +54,15 @@ export function useSignUp() {
       });
       void navigate("/verify-email");
     },
-    onError: (error) => handleApiError(error),
+    onError: (error) =>
+      handleApiError(error, {
+        409: () =>
+          notifyError({
+            message: "An account with this email already exists.",
+            description:
+              "Log in instead. If you never verified it or forgot the password, use “Forgot password?” on the login page.",
+          }),
+      }),
   });
 }
 
@@ -238,7 +248,19 @@ export function useGoogleLogin() {
       }
       await finishAuthentication(result.access_token, queryClient, navigate);
     },
-    onError: (error) => handleApiError(error),
+    onError: (error) => {
+      const failure = getGoogleFailure(error);
+      if (!failure) {
+        handleApiError(error);
+        return;
+      }
+      notifyError(failure);
+      if (failure.redirectTo) void navigate(failure.redirectTo);
+      if (failure.refreshLegalVersions)
+        void queryClient.invalidateQueries({
+          queryKey: ["auth", "registration-bootstrap"],
+        });
+    },
   });
 }
 
