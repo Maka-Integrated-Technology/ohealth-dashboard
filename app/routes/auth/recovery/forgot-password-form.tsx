@@ -7,7 +7,7 @@ import { useForgotPassword } from "~/features/auth/hooks";
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const forgot = useForgotPassword();
-  const submitted = forgot.isSuccess && !forgot.data;
+  const submitted = forgot.isSuccess;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,7 +46,8 @@ export function ForgotPasswordForm() {
       </form>
       {submitted ? (
         <p role="status" className="mt-5 text-sm text-slate-600">
-          Check your inbox for next steps.
+          If an account exists for that email, we’ve sent a reset link and code.
+          Open the link to choose a new password.
         </p>
       ) : null}
       <p className="mt-6 text-sm text-slate-500">

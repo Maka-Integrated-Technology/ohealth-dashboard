@@ -1,3 +1,5 @@
+import { notifyError } from "~/lib/utils/toast";
+import { getGoogleFailure } from "./google-errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import {
@@ -16,7 +18,9 @@ import { resolvePostAuthRoute } from "./resolve-post-auth-route";
 import type {
   AccountIntent,
   AuthChallenge,
+  GoogleSignUpDetails,
   LoginPayload,
+  MfaChallenge,
   SignUpPayload,
   VerifyChallengePayload,
 } from "./types";
@@ -38,18 +42,27 @@ export function useSignUp() {
   const navigate = useNavigate();
 
   return useMutation({
-    mutationFn: (payload: SignUpPayload) => authApi.signUp(payload),
-    onSuccess: (challenge: AuthChallenge, variables) => {
+    mutationFn: ({ payload }: { payload: SignUpPayload }) =>
+      authApi.signUp(payload),
+    onSuccess: (challenge: AuthChallenge, { payload }) => {
       writeFlowState("signup", {
         challengeId: challenge.challenge_id,
-        email: variables.email,
-        intent: variables.intent,
-        deliveryTarget: challenge.email ?? variables.email,
+        email: payload.email,
+        intent: payload.intent,
+        deliveryTarget: challenge.delivery_target ?? payload.email,
         resendAfterSeconds: challenge.resend_after_seconds,
       });
       void navigate("/verify-email");
     },
-    onError: (error) => handleApiError(error),
+    onError: (error) =>
+      handleApiError(error, {
+        409: () =>
+          notifyError({
+            message: "An account with this email already exists.",
+            description:
+              "Log in instead. If you never verified it or forgot the password, use “Forgot password?” on the login page.",
+          }),
+      }),
   });
 }
 
@@ -64,7 +77,7 @@ export function useLogin() {
         writeFlowState("login", {
           challengeId: result.challenge.challenge_id,
           email: variables.email,
-          deliveryTarget: result.challenge.email ?? variables.email,
+          deliveryTarget: result.challenge.delivery_target ?? variables.email,
           resendAfterSeconds: result.challenge.resend_after_seconds,
         });
         void navigate("/verify-email");
@@ -72,7 +85,7 @@ export function useLogin() {
       }
       if (result.kind === "mfa") {
         patchAuthFlow({ email: variables.email });
-        queryClient.setQueryData(["auth", "mfa"], result.mfa);
+        queryClient.setQueryData(QUERY_KEYS.auth.mfa(), result.mfa);
         void navigate("/mfa");
         return;
       }
@@ -103,7 +116,7 @@ export function useVerifyChallenge() {
     },
     onSuccess: async (result) => {
       if (result.kind === "mfa") {
-        queryClient.setQueryData(["auth", "mfa"], result.mfa);
+        queryClient.setQueryData(QUERY_KEYS.auth.mfa(), result.mfa);
         void navigate("/mfa");
         return;
       }
@@ -151,13 +164,15 @@ export function useResendCode() {
       const challenge =
         flowState?.kind === "login"
           ? await authApi.resendLogin(challengeId)
-          : await authApi.resendSignup(challengeId);
+          : flowState?.kind === "recovery"
+            ? await authApi.resendForgotPassword(challengeId)
+            : await authApi.resendSignup(challengeId);
       if (flowState) {
         writeFlowState(flowState.kind, {
           ...flowState,
           challengeId: challenge.challenge_id,
-          email: flowState.email ?? challenge.email,
-          deliveryTarget: challenge.email ?? flowState.deliveryTarget,
+          email: flowState.email ?? challenge.delivery_target,
+          deliveryTarget: challenge.delivery_target ?? flowState.deliveryTarget,
           resendAfterSeconds: challenge.resend_after_seconds,
         });
       }
@@ -165,6 +180,10 @@ export function useResendCode() {
     },
     onError: (error) => handleApiError(error),
   });
+}
+
+export function useMfaChallenge() {
+  return useQueryClient().getQueryData<MfaChallenge>(QUERY_KEYS.auth.mfa());
 }
 
 export function useVerifyMfa() {
@@ -178,33 +197,50 @@ export function useVerifyMfa() {
   });
 }
 
+const GOOGLE_TRANSACTION_REFRESH_MS = 4 * 60 * 1000;
+
+/**
+ * Google signs the transaction's nonce into its token, so the transaction must
+ * exist before the button is drawn. Each one works once and lasts five minutes.
+ */
+export function useGoogleTransaction(signUp?: GoogleSignUpDetails) {
+  return useQuery({
+    queryKey: ["auth", "google-transaction", signUp ?? "signin"],
+    queryFn: () => {
+      const client = {
+        consumer: "web",
+        audience: ENV_CONFIG.googleClientId,
+      } as const;
+      return authApi.googleTransaction(
+        signUp
+          ? { ...client, operation: "signup", ...signUp }
+          : { ...client, operation: "signin" }
+      );
+    },
+    enabled: Boolean(ENV_CONFIG.googleClientId),
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: GOOGLE_TRANSACTION_REFRESH_MS,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+}
+
 export function useGoogleLogin() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ token }: { token: string }) => {
-      const transaction = await authApi.googleTransaction({
-        consumer: "web",
-        audience: ENV_CONFIG.googleClientId,
-        operation: "signin",
-      });
-      return authApi.completeGoogleOAuth({
-        transaction_id: transaction.transaction_id,
-        id_token: token,
-        nonce: transaction.nonce,
-      });
-    },
+    mutationFn: authApi.completeGoogleOAuth,
     onSuccess: async (result) => {
       if ("mfa_challenge_id" in result) {
-        queryClient.setQueryData(["auth", "mfa"], result);
+        queryClient.setQueryData(QUERY_KEYS.auth.mfa(), result);
         void navigate("/mfa");
         return;
       }
       if ("challenge_id" in result) {
         writeFlowState("oauth", {
           challengeId: result.challenge_id,
-          deliveryTarget: result.email,
-          email: result.email,
+          deliveryTarget: result.delivery_target,
           resendAfterSeconds: result.resend_after_seconds,
         });
         void navigate("/verify-email");
@@ -212,18 +248,25 @@ export function useGoogleLogin() {
       }
       await finishAuthentication(result.access_token, queryClient, navigate);
     },
-    onError: (error) => handleApiError(error),
+    onError: (error) => {
+      const failure = getGoogleFailure(error);
+      if (!failure) {
+        handleApiError(error);
+        return;
+      }
+      notifyError(failure);
+      if (failure.redirectTo) void navigate(failure.redirectTo);
+      if (failure.refreshLegalVersions)
+        void queryClient.invalidateQueries({
+          queryKey: ["auth", "registration-bootstrap"],
+        });
+    },
   });
 }
 
 export function useForgotPassword() {
-  const navigate = useNavigate();
   return useMutation({
     mutationFn: authApi.forgotPassword,
-    onSuccess: (challenge, email) => {
-      patchAuthFlow({ email, challenge: challenge ?? undefined });
-      void navigate(challenge ? "/reset-password" : "/login");
-    },
     onError: (error) => handleApiError(error),
   });
 }

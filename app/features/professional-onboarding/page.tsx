@@ -1,20 +1,21 @@
 import React from "react";
 
 import { useProfessionalOnboarding } from "./hooks";
+import type { OnboardingFormValues } from "./types";
 import { OnboardingShell } from "~/components/onboarding/onboarding-shell";
-import { StepZeroAccountType } from "~/components/onboarding/step-zero-account-type";
 import { StepOneAccount } from "~/components/onboarding/step-one-account";
 import { StepTwoPractice } from "~/components/onboarding/step-two-practice";
 import { StepThreeVerification } from "~/components/onboarding/step-three-verification";
 import { SubmissionSuccess } from "~/components/onboarding/submission-success";
 
 interface ProfessionalOnboardingPageProps {
+  defaults?: Partial<OnboardingFormValues>;
   onDashboardRedirect?: () => void;
 }
 
 export const ProfessionalOnboardingPage: React.FC<
   ProfessionalOnboardingPageProps
-> = ({ onDashboardRedirect }) => {
+> = ({ defaults, onDashboardRedirect }) => {
   const {
     currentStep,
     formValues,
@@ -26,9 +27,9 @@ export const ProfessionalOnboardingPage: React.FC<
     goToNextStep,
     goToPreviousStep,
     handleFinalSubmit,
-  } = useProfessionalOnboarding();
+  } = useProfessionalOnboarding(defaults);
 
-  const showBack = currentStep === 1 || currentStep === 2 || currentStep === 3;
+  const showBack = currentStep === 2 || currentStep === 3;
 
   return (
     <OnboardingShell
@@ -37,14 +38,6 @@ export const ProfessionalOnboardingPage: React.FC<
       showLogo={currentStep !== "success"}
       showLogoText={currentStep === 1 || currentStep === 2 || currentStep === 3}
     >
-      {currentStep === 0 && (
-        <StepZeroAccountType
-          selectedType={formValues.accountType}
-          onSelect={(type) => updateFormValues({ accountType: type })}
-          onContinue={goToNextStep}
-        />
-      )}
-
       {currentStep === 1 && (
         <StepOneAccount
           initialValues={formValues}

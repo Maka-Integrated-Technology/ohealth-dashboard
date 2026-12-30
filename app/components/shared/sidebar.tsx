@@ -17,6 +17,7 @@ export interface SidebarItem {
   label: string;
   href: string;
   icon: LucideIcon;
+  disabled?: boolean;
 }
 
 interface Props {
@@ -24,6 +25,14 @@ interface Props {
   variant?: AppShellVariant;
   footer?: ReactNode;
   showLogo?: boolean;
+}
+
+/** The deepest match wins, so a detail page highlights its own section. */
+function findActiveHref(items: SidebarItem[], pathname: string) {
+  return items
+    .map((item) => item.href)
+    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.length - a.length)[0];
 }
 
 function SidebarNav({
@@ -38,11 +47,24 @@ function SidebarNav({
   variant?: AppShellVariant;
 }) {
   const isCompact = variant === "compact";
+  const activeHref = findActiveHref(items, pathname);
 
   return (
     <nav className="flex flex-col gap-1">
       {items.map((item) => {
-        const active = pathname === item.href;
+        const active = item.href === activeHref;
+        if (item.disabled)
+          return (
+            <span
+              key={item.href}
+              aria-disabled="true"
+              title="Available once your account is approved"
+              className="text-muted-foreground flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium opacity-50"
+            >
+              <item.icon className="size-5" strokeWidth={1.75} />
+              {item.label}
+            </span>
+          );
         return (
           <Link
             key={item.href}
@@ -94,7 +116,7 @@ export default function Sidebar({
     >
       {shouldShowLogo && (
         <div className={cn("mb-6 px-2", isCompact && "mb-5 px-0")}>
-          <Logo size="sm" />
+          <Logo size="sm" variant="auto" />
         </div>
       )}
       <SidebarNav items={items} pathname={pathname} variant={variant} />
@@ -133,7 +155,7 @@ export function SidebarMobileTrigger({ items, variant = "default" }: Props) {
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         {!isCompact && (
           <div className="mb-8 px-2">
-            <Logo size="sm" />
+            <Logo size="sm" variant="auto" />
           </div>
         )}
         <SidebarNav

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Send, Image, Paperclip } from "lucide-react";
+import { Send } from "lucide-react";
 import { Skeleton } from "~/components/ui/skeleton";
 import { useChatMessages, useSendMessage } from "~/features/chat/hooks";
 import { cn } from "~/lib/utils/helpers";
@@ -31,7 +31,7 @@ export function ChatArea({ consultationId, patientInitials }: ChatAreaProps) {
 
   return (
     <div className="bg-muted/30 flex flex-1 flex-col overflow-hidden">
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         <div className="mb-4 flex justify-center">
           <span className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-xs">
             Session started at 14:30
@@ -95,16 +95,12 @@ export function ChatArea({ consultationId, patientInitials }: ChatAreaProps) {
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Type your message..."
-            className="placeholder:text-muted-foreground flex-1 bg-transparent text-sm focus:outline-none"
+            aria-label="Message"
+            className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm focus:outline-none"
           />
-          <button type="button" className="text-muted-foreground">
-            <Image className="size-4" />
-          </button>
-          <button type="button" className="text-muted-foreground">
-            <Paperclip className="size-4" />
-          </button>
           <button
             type="button"
+            aria-label="Send message"
             onClick={handleSend}
             disabled={isPending}
             className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full disabled:opacity-50"
@@ -113,7 +109,7 @@ export function ChatArea({ consultationId, patientInitials }: ChatAreaProps) {
           </button>
         </div>
         <p className="text-muted-foreground mt-2 text-center text-xs">
-          Press Enter to send, Shift+Enter for new line
+          Press Enter to send
         </p>
       </div>
     </div>

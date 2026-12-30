@@ -28,6 +28,15 @@ const statusColors: Record<AppointmentStatus, string> = {
   Completed: "bg-[#f0f2f5] text-[#475467]",
 };
 
+const nextSteps: Partial<
+  Record<AppointmentStatus, { label: string; status: AppointmentStatus }>
+> = {
+  Pending: { label: "Confirm Appointment", status: "Confirmed" },
+  Rescheduled: { label: "Confirm Appointment", status: "Confirmed" },
+  Confirmed: { label: "Mark Patient Arrived", status: "Arrived" },
+  Arrived: { label: "Mark Consultation Completed", status: "Completed" },
+};
+
 function AppointmentBadge({ status }: { status: AppointmentStatus }) {
   return (
     <span
@@ -53,6 +62,10 @@ export function AppointmentDrawer({
   const [newTime, setNewTime] = useState("10:30");
   const [notice, setNotice] = useState("");
   const [age, gender] = appointment.detail.split(" · ");
+  const nextStep = nextSteps[appointment.status];
+  const canChange = ["Pending", "Confirmed", "Rescheduled"].includes(
+    appointment.status
+  );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -217,34 +230,34 @@ export function AppointmentDrawer({
           ) : null}
         </div>
         <div className="sticky bottom-0 space-y-3 border-t border-[#f1f5f9] bg-white px-4 py-4 sm:px-6 sm:px-9 sm:py-6">
-          <button
-            type="button"
-            onClick={() => changeStatus("Confirmed")}
-            disabled={
-              appointment.status === "Confirmed" ||
-              appointment.status === "Cancelled"
-            }
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#155eef] px-4 py-3 font-medium text-white hover:bg-[#004eeb] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Check className="size-5" />
-            Confirm Appointment
-          </button>
-          <button
-            type="button"
-            onClick={() => setRescheduling(true)}
-            disabled={appointment.status === "Cancelled"}
-            className="min-h-12 w-full rounded-xl border border-[#d2d6db] px-4 py-3 font-medium text-[#155eef] hover:bg-[#eff4ff] disabled:opacity-50"
-          >
-            Reschedule
-          </button>
-          <button
-            type="button"
-            onClick={() => changeStatus("Cancelled")}
-            disabled={appointment.status === "Cancelled"}
-            className="min-h-12 w-full rounded-xl border border-[#ffc9c9] px-4 py-3 font-medium text-[#fb2c36] hover:bg-[#fef3f2] disabled:opacity-50"
-          >
-            Cancel Appointment
-          </button>
+          {nextStep ? (
+            <button
+              type="button"
+              onClick={() => changeStatus(nextStep.status)}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#155eef] px-4 py-3 font-medium text-white hover:bg-[#004eeb]"
+            >
+              <Check className="size-5" />
+              {nextStep.label}
+            </button>
+          ) : null}
+          {canChange ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setRescheduling(true)}
+                className="min-h-12 w-full rounded-xl border border-[#d2d6db] px-4 py-3 font-medium text-[#155eef] hover:bg-[#eff4ff]"
+              >
+                Reschedule
+              </button>
+              <button
+                type="button"
+                onClick={() => changeStatus("Cancelled")}
+                className="min-h-12 w-full rounded-xl border border-[#ffc9c9] px-4 py-3 font-medium text-[#fb2c36] hover:bg-[#fef3f2]"
+              >
+                Cancel Appointment
+              </button>
+            </>
+          ) : null}
           <p className="text-center text-xs text-[#9da4ae]">
             Preview actions only — no patient records are changed on the server.
           </p>
@@ -494,8 +507,7 @@ export default function HospitalAppointments({
       <p className="mt-4 flex items-center gap-2 text-xs text-[#9da4ae]">
         <CalendarDays className="size-4" />
         <Clock3 className="size-4" />
-        Only eight Figma example appointments have been loaded; no live bookings
-        are shown.
+        Sample appointments. Live bookings are not connected yet.
       </p>
       {selected ? (
         <AppointmentDrawer

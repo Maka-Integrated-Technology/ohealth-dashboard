@@ -5,7 +5,6 @@ import {
   Pill,
   Plus,
   Search,
-  ShieldAlert,
   Trash2,
   X,
 } from "lucide-react";
@@ -548,16 +547,6 @@ export default function HospitalPrescriptions() {
 
   return (
     <div className="mx-auto max-w-[1155px] pb-12">
-      <div className="mb-8 flex max-w-[883px] items-start gap-3 rounded-xl border border-[#fef0c7] bg-[#fffaeb] px-4 py-3">
-        <ShieldAlert className="mt-0.5 size-5 shrink-0 text-[#b54708]" />
-        <div>
-          <p className="text-sm font-semibold text-[#92400e]">Under Review</p>
-          <p className="text-xs leading-5 text-[#b54708]">
-            OHealth is currently reviewing your submitted documents — Figma
-            preview status only.
-          </p>
-        </div>
-      </div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-[19px] font-semibold text-[#1f2a37] sm:text-[24px]">
@@ -662,8 +651,7 @@ export default function HospitalPrescriptions() {
                         {record.patient !== "John Doe" &&
                         !record.id.startsWith("RX-PREVIEW") ? (
                           <p className="mt-4 text-xs text-[#6c737f]">
-                            Dosage details were not provided for this Figma
-                            sample record.
+                            Dosage details are not available for this record.
                           </p>
                         ) : null}
                       </div>
@@ -687,8 +675,7 @@ export default function HospitalPrescriptions() {
       </div>
       <p className="mt-4 flex items-center gap-2 text-xs text-[#90a1b9]">
         <Pill className="size-4" />
-        Figma sample prescriptions only; no real prescription records are
-        connected.
+        Sample prescriptions. Live prescriptions are not connected yet.
       </p>
       {creating ? (
         <CreatePrescription

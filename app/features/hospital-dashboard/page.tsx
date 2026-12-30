@@ -26,6 +26,7 @@ import {
   markPreviewNotificationRead,
   type HospitalSection,
 } from "~/features/hospital-dashboard/hospital-preview-state";
+import { useOrganization } from "~/features/auth/use-organization";
 import HospitalOverview from "~/features/hospital-dashboard/hospital-overview";
 import HospitalPatientDetails from "~/features/hospital-dashboard/patient-details";
 import HospitalProfile from "~/features/hospital-dashboard/hospital-profile";
@@ -45,6 +46,7 @@ import {
 import HospitalPatientsList from "~/features/hospital-dashboard/patients-list";
 import { hospitalPatientRecords } from "~/features/hospital-dashboard/hospital-patient-data";
 import Logo from "~/components/shared/logo";
+import { LogoutDialog } from "~/components/shared/logout-dialog";
 
 type Appointment = PreviewAppointment;
 
@@ -65,6 +67,7 @@ const navigation: {
 ];
 
 export default function HospitalDashboardPage() {
+  const { userName, initials } = useOrganization("hospital");
   const navigate = useNavigate();
   const { id: patientId } = useParams();
   const [sectionParams, setSectionParams] = useSearchParams();
@@ -75,6 +78,7 @@ export default function HospitalDashboardPage() {
       replace: true,
     });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const [appointments, setAppointments] =
     useState<Appointment[]>(appointmentSamples);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<
@@ -116,7 +120,9 @@ export default function HospitalDashboardPage() {
   const selectNavigation = (section: HospitalSection) => {
     const next = hospitalNavigationParams(sectionParams, section);
     if (patientId) {
-      navigate("/dashboard" + (next.size ? "?" + next.toString() : ""));
+      navigate(
+        "/hospital/dashboard" + (next.size ? "?" + next.toString() : "")
+      );
     } else {
       setSectionParams(next);
     }
@@ -125,9 +131,10 @@ export default function HospitalDashboardPage() {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-[#0f172b]">
+      <LogoutDialog open={logoutOpen} onOpenChange={setLogoutOpen} />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[240px] flex-col border-r border-[#e2e8f0] bg-white lg:flex">
         <div className="flex h-[88px] items-center border-b border-[#f1f5f9] px-6">
-          <Logo size="auth" to="/dashboard" />
+          <Logo size="auth" to="/hospital/dashboard" />
         </div>
         <nav className="flex-1 px-6 py-6" aria-label="Hospital navigation">
           <div className="space-y-3.5">
@@ -171,14 +178,14 @@ export default function HospitalDashboardPage() {
           <button
             type="button"
             className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-slate-50"
-            onClick={() => navigate("/")}
+            onClick={() => setLogoutOpen(true)}
           >
             <div className="flex size-10 items-center justify-center rounded-full bg-[#e8f0ff] text-sm font-semibold text-[#155eef]">
-              JD
+              {initials}
             </div>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold text-[#1d293d]">
-                John Doe
+                {userName}
               </span>
               <span className="mt-0.5 block text-xs text-[#62748e]">
                 Hospital Admin
@@ -191,9 +198,9 @@ export default function HospitalDashboardPage() {
 
       {menuOpen ? (
         <div className="fixed inset-0 z-40 bg-black/30 lg:hidden">
-          <div className="h-full w-[min(300px,85vw)] bg-white px-5 py-5 shadow-xl">
+          <div className="h-full w-[min(300px,85vw)] overflow-y-auto bg-white px-5 py-5 shadow-xl">
             <div className="mb-6 flex items-center justify-between">
-              <Logo size="auth" to="/dashboard" />
+              <Logo size="auth" to="/hospital/dashboard" />
               <button
                 type="button"
                 aria-label="Close navigation"
@@ -239,6 +246,17 @@ export default function HospitalDashboardPage() {
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setLogoutOpen(true);
+                }}
+                className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-[#45556c] hover:bg-slate-50"
+              >
+                <LogOut className="size-5" />
+                Log out
+              </button>
             </nav>
           </div>
         </div>
@@ -287,11 +305,12 @@ export default function HospitalDashboardPage() {
           </button>
           <button
             type="button"
+            aria-label="Log out"
             className="hidden items-center gap-2 rounded-lg py-1 pr-2 pl-1 text-left hover:bg-slate-50 md:flex"
-            onClick={() => navigate("/")}
+            onClick={() => setLogoutOpen(true)}
           >
             <span className="flex size-9 items-center justify-center rounded-full bg-[#e8f0ff] text-xs font-semibold text-[#155eef]">
-              JD
+              {initials}
             </span>
             <ChevronDown className="size-4 text-[#62748e]" />
           </button>
@@ -302,7 +321,7 @@ export default function HospitalDashboardPage() {
             selectedPatient ? (
               <HospitalPatientDetails
                 patient={selectedPatient}
-                onBack={() => navigate("/dashboard?section=Patients")}
+                onBack={() => navigate("/hospital/dashboard?section=Patients")}
               />
             ) : (
               <section className="rounded-2xl border border-[#f1f5f9] bg-white p-6">
@@ -313,7 +332,7 @@ export default function HospitalDashboardPage() {
                 <button
                   type="button"
                   className="mt-4 text-sm font-semibold text-[#155eef]"
-                  onClick={() => navigate("/dashboard")}
+                  onClick={() => navigate("/hospital/dashboard")}
                 >
                   Return to dashboard
                 </button>
@@ -331,7 +350,9 @@ export default function HospitalDashboardPage() {
             <HospitalPatientsList
               search={search}
               onSearchChange={setSearch}
-              onView={(id) => navigate("/patients/" + encodeURIComponent(id))}
+              onView={(id) =>
+                navigate("/hospital/patients/" + encodeURIComponent(id))
+              }
             />
           ) : activeSection === "Hospital Profile" ? (
             <HospitalProfile />

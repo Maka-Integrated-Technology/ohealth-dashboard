@@ -1,6 +1,7 @@
 import { Formik, Form } from "formik";
 import * as Yup from "yup";
 import { Button } from "~/components/ui/button";
+import { FieldError } from "./field-error";
 import { Label } from "~/components/ui/label";
 import { Input } from "~/components/ui/input";
 import { Switch } from "~/components/ui/switch";
@@ -18,13 +19,15 @@ const initialValues: FollowUpFormValues = {
 };
 
 const validationSchema = Yup.object({
-  followUpDate: Yup.string(),
-  consultationType: Yup.string(),
+  followUpDate: Yup.string().trim().required("Follow-up date is required"),
+  consultationType: Yup.string()
+    .trim()
+    .required("Consultation type is required"),
   sendReminder: Yup.boolean(),
 });
 
 interface FollowUpTabProps {
-  onSchedule: (values: FollowUpFormValues) => void;
+  onSchedule: (values: FollowUpFormValues) => Promise<boolean>;
 }
 
 export function FollowUpTab({ onSchedule }: FollowUpTabProps) {
@@ -32,7 +35,9 @@ export function FollowUpTab({ onSchedule }: FollowUpTabProps) {
     <Formik
       initialValues={initialValues}
       validationSchema={validationSchema}
-      onSubmit={(values) => onSchedule(values)}
+      onSubmit={async (values, { resetForm }) => {
+        if (await onSchedule(values)) resetForm();
+      }}
     >
       {({
         values,
@@ -55,6 +60,7 @@ export function FollowUpTab({ onSchedule }: FollowUpTabProps) {
               value={values.followUpDate}
               onChange={handleChange}
             />
+            <FieldError name="followUpDate" />
           </div>
 
           <div className="space-y-2">
@@ -65,6 +71,7 @@ export function FollowUpTab({ onSchedule }: FollowUpTabProps) {
               value={values.consultationType}
               onChange={handleChange}
             />
+            <FieldError name="consultationType" />
           </div>
 
           <div className="flex items-center justify-between">

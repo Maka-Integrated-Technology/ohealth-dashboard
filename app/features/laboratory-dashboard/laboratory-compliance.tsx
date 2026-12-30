@@ -505,8 +505,8 @@ function Monitoring() {
         ))}
       </div>
       <p className="mt-[14px] text-[11px] leading-[18px] text-[#879bb8]">
-        Historical Figma sample data (2025–2026). These statuses and deadlines
-        are not live accreditation checks; the 1 December 2025 date has passed.
+        Historical sample data (2025–2026). These statuses and deadlines are not
+        live accreditation checks; the 1 December 2025 date has passed.
       </p>
     </section>
   );

@@ -42,12 +42,12 @@ export function OtpInput({
         aria-invalid={invalid}
         className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0"
       />
-      <div className="flex justify-between gap-2" aria-hidden>
+      <div className="flex justify-between gap-1.5 sm:gap-2" aria-hidden>
         {Array.from({ length }, (_, index) => (
           <div
             key={index}
             className={cn(
-              "flex h-12 w-11 items-center justify-center rounded-xl border text-lg font-semibold",
+              "flex h-12 min-w-0 flex-1 items-center justify-center rounded-xl border text-lg font-semibold",
               invalid ? "border-red-400" : "border-slate-200",
               index === digits.length &&
                 !disabled &&

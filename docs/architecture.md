@@ -125,7 +125,9 @@ above all route content.
 ## HTTP client (`app/lib/config/axios.ts`)
 
 A single `axios` instance is created with `baseURL` set to
-`import.meta.env.VITE_API_BASE_URL`. `axios-retry` is attached to that
+`import.meta.env.VITE_API_BASE_URL` in builds. In dev it is empty and the Vite
+proxy forwards `/api` to that origin, because the API rejects cross-origin calls
+from localhost. `axios-retry` is attached to that
 instance:
 
 - **2 retries** on network errors only (`isNetworkError`)
@@ -174,7 +176,7 @@ arrays in `queryKey`.
 Each domain lives in its own directory under `app/features/`:
 
 ```
-app/features/example/
+app/features/<domain>/
   types.ts   ← TypeScript interfaces for request params and response shapes
   api.ts     ← functions that call axiosInstance, typed with those interfaces
   hooks.ts   ← useQuery / useMutation wrappers that call api.ts
@@ -182,6 +184,16 @@ app/features/example/
 
 Pages import from `hooks.ts` only. Pages never import from `api.ts` directly
 and never create their own `axios` calls.
+
+## Browser session rules
+
+- Keep the access token in memory only. The refresh credential lives in an
+  `HttpOnly` cookie that JavaScript never reads or stores.
+- Refresh goes through the single queue in `app/lib/config/axios.ts`; never
+  retry a POST automatically.
+- Route only from the account context returned by the API. Client route guards
+  are for convenience, not security.
+- Clear the session on logout, password change and two-factor change.
 
 ## Theming
 

@@ -21,7 +21,7 @@ export function ProfileSetupBanner({ status }: ProfileSetupBannerProps) {
 
   return (
     <>
-      <div className="border-border bg-card flex items-center justify-between rounded-lg border px-4 py-2 text-sm">
+      <div className="border-border bg-card flex flex-col items-start justify-between gap-2 rounded-lg border px-4 py-2 text-sm sm:flex-row sm:items-center">
         <p className="text-foreground">
           <span className="text-primary font-semibold">
             {completed}/{total}
@@ -31,7 +31,7 @@ export function ProfileSetupBanner({ status }: ProfileSetupBannerProps) {
         </p>
         <button
           onClick={() => setModalOpen(true)}
-          className="text-primary font-medium hover:underline"
+          className="text-primary shrink-0 font-medium hover:underline"
         >
           Complete Setup →
         </button>

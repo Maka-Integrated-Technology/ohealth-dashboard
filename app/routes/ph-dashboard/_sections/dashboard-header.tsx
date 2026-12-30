@@ -1,13 +1,5 @@
+import { getGreeting } from "~/lib/utils/format";
 import { BadgeCheck } from "lucide-react";
-
-function getGreeting() {
-  const hour = new Date().getHours();
-
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-
-  return "Good evening";
-}
 
 function getFormattedDate() {
   return new Intl.DateTimeFormat("en-GB", {
@@ -22,12 +14,12 @@ function getFormattedDate() {
   }).format(new Date());
 }
 
-export function DashboardHeader() {
+export function DashboardHeader({ name }: { name: string }) {
   return (
     <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className="text-foreground text-xl font-semibold tracking-tight sm:text-2xl">
-          {getGreeting()}, MedPlus Pharmacy
+          {getGreeting()}, {name}
         </h1>
 
         <p className="text-muted-foreground mt-1 text-xs">

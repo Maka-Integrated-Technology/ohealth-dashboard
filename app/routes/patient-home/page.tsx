@@ -1,33 +1,39 @@
-import { Link } from "react-router";
+import { useState } from "react";
+import { AuthGate } from "~/components/auth/auth-gate";
 import { AuthShell } from "~/components/auth/auth-shell";
-import { useLogout, useMe } from "~/features/auth/hooks";
+import { LogoutDialog } from "~/components/shared/logout-dialog";
+import { Button } from "~/components/ui/button";
+import { useMe } from "~/features/auth/hooks";
+import { ROLE_BASE } from "~/features/auth/resolve-post-auth-route";
 
 export default function PatientHomeRoute() {
+  return (
+    <AuthGate base={ROLE_BASE.patient}>
+      <PatientHome />
+    </AuthGate>
+  );
+}
+
+function PatientHome() {
   const me = useMe();
-  const logout = useLogout();
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const name = me.data?.account_context.account.first_name || "there";
   return (
     <AuthShell eyebrow="Patient home">
-      <h1 className="mt-8 text-2xl font-semibold">Welcome back, {name}</h1>
+      <h1 className="mt-8 text-2xl font-semibold break-words">
+        Welcome, {name}
+      </h1>
       <p className="mt-3 text-sm leading-6 text-slate-600">
-        Your patient workspace is ready. We’re keeping this entry point focused
-        while the full patient surface is connected.
+        Your account is ready. Your patient dashboard will appear here.
       </p>
-      <div className="mt-8 flex flex-col gap-3">
-        <Link
-          to="/"
-          className="rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white"
-        >
-          Refresh workspace
-        </Link>
-        <button
-          type="button"
-          onClick={() => logout.mutate()}
-          className="text-sm font-semibold text-slate-600"
-        >
-          Sign out
-        </button>
-      </div>
+      <Button
+        variant="outline"
+        className="mt-8 h-12 w-full rounded-xl"
+        onClick={() => setLogoutOpen(true)}
+      >
+        Log out
+      </Button>
+      <LogoutDialog open={logoutOpen} onOpenChange={setLogoutOpen} />
     </AuthShell>
   );
 }

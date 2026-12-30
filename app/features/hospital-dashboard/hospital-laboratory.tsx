@@ -5,7 +5,6 @@ import {
   Clock3,
   FlaskConical,
   Search,
-  ShieldAlert,
   TestTubeDiagonal,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -130,21 +129,6 @@ const statusStyles: Record<LabStatus, string> = {
   Completed: "bg-[#ecfdf3] text-[#067647]",
   Uploaded: "bg-[#ecfdf3] text-[#087443]",
 };
-
-function PreviewBanner() {
-  return (
-    <div className="mb-8 flex max-w-[883px] items-start gap-3 rounded-xl border border-[#fef0c7] bg-[#fffaeb] px-4 py-3">
-      <ShieldAlert className="mt-0.5 size-5 shrink-0 text-[#b54708]" />
-      <div>
-        <p className="text-sm font-semibold text-[#92400e]">Under Review</p>
-        <p className="text-xs leading-5 text-[#b54708]">
-          OHealth is currently reviewing your submitted documents — Figma
-          preview status only.
-        </p>
-      </div>
-    </div>
-  );
-}
 
 function LabStatusBadge({ status }: { status: LabStatus }) {
   return (
@@ -371,7 +355,6 @@ export default function HospitalLaboratory() {
     />
   ) : (
     <div className="mx-auto max-w-[1155px] pb-12">
-      <PreviewBanner />
       <div className="mb-7">
         <h2 className="text-[19px] font-semibold text-[#1f2a37] sm:text-[24px]">
           Laboratory
@@ -497,8 +480,7 @@ export default function HospitalLaboratory() {
       </div>
       <p className="mt-4 flex items-center gap-2 text-xs text-[#90a1b9]">
         <FlaskConical className="size-4" />
-        All six records are Figma examples. No real test results or records are
-        connected.
+        Sample records. Live laboratory data is not connected yet.
       </p>
     </div>
   );

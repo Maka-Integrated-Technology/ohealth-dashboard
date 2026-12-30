@@ -144,7 +144,7 @@ export function ReviewsCard({ professionalId }: { professionalId?: string }) {
         </div>
 
         <Link
-          to="/reviews"
+          to="/pro/reviews"
           className="text-sm font-medium text-blue-600 hover:underline"
         >
           See all reviews

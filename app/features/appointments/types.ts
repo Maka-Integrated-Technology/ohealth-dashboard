@@ -63,16 +63,6 @@ export interface TodayAppointment {
   lastConsultationSummary?: string;
 }
 
-export interface UpcomingAppointment {
-  id: string;
-  patientName: string;
-  patientInitials: string;
-  consultationType: ConsultationType;
-  startsAt: string;
-  endsAt: string;
-  status: "confirmed" | "pending";
-}
-
 export interface AppointmentRequest {
   id: string;
   patientName: string;

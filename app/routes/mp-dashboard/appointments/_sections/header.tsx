@@ -42,8 +42,8 @@ export function AppointmentsHeader({
         </p>
       </div>
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <DateRangePicker from={from} to={to} onChange={onDateRangeChange} />
 
           <Select
@@ -76,7 +76,7 @@ export function AppointmentsHeader({
             onClick={() => onViewChange("calendar")}
           >
             <LayoutGrid className="size-4" />
-            Calender View
+            Calendar View
           </Button>
           <Button
             size="sm"

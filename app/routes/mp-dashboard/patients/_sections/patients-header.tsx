@@ -1,38 +1,44 @@
-import { Search, SlidersHorizontal, ArrowUpDown } from "lucide-react";
-import { Button } from "~/components/ui/button";
+import { FilterSelect, SearchField } from "~/components/shared/list-filters";
+
+const SORT_OPTIONS = [
+  { value: "patient-asc", label: "Name A–Z" },
+  { value: "patient-desc", label: "Name Z–A" },
+  { value: "last_visit-desc", label: "Latest visit" },
+  { value: "last_visit-asc", label: "Oldest visit" },
+  { value: "condition-asc", label: "Condition" },
+];
 
 interface PatientsHeaderProps {
   search: string;
-  onSearchChange: (value: string) => void;
+  condition: string;
+  sort: string;
+  onChange: (key: string, value: string) => void;
 }
 
 export function PatientsHeader({
   search,
-  onSearchChange,
+  condition,
+  sort,
+  onChange,
 }: PatientsHeaderProps) {
   return (
-    <div className="mb-6 flex items-center justify-between gap-4">
-      <div className="border-input bg-input-background flex flex-1 items-center gap-2 rounded-lg border px-3 py-2.5">
-        <Search className="text-muted-foreground size-4 shrink-0" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search patients by name, ID, condition, etc"
-          className="text-foreground placeholder:text-muted-foreground w-full bg-transparent text-sm focus:outline-none"
-        />
-      </div>
-
-      <div className="flex shrink-0 items-center gap-2">
-        <Button variant="outline" size="sm" className="gap-1.5">
-          <SlidersHorizontal className="size-4" />
-          Filter
-        </Button>
-        <Button variant="outline" size="sm" className="gap-1.5">
-          <ArrowUpDown className="size-4" />
-          Sort
-        </Button>
-      </div>
+    <div className="mb-6 grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_180px]">
+      <SearchField
+        value={search}
+        placeholder="Search patients by name, ID or condition"
+        onCommit={(value) => onChange("search", value)}
+      />
+      <SearchField
+        value={condition}
+        placeholder="Filter by condition"
+        onCommit={(value) => onChange("condition", value)}
+      />
+      <FilterSelect
+        label="Default order"
+        value={sort}
+        options={SORT_OPTIONS}
+        onChange={(value) => onChange("sort", value)}
+      />
     </div>
   );
 }

@@ -1,4 +1,8 @@
-import { CAPABILITY, type AccountContext } from "./account-context";
+import {
+  CAPABILITY,
+  type AccountContext,
+  type OrganizationType,
+} from "./account-context";
 
 export const ROLE_BASE = {
   professional: "/pro",
@@ -10,7 +14,7 @@ export const ROLE_BASE = {
   onboarding: "/onboarding",
   noAccess: "/account/no-access",
 } as const;
-const ORG_BASE = {
+export const ORG_BASE = {
   pharmacy: ROLE_BASE.pharmacy,
   laboratory: ROLE_BASE.laboratory,
   hospital: ROLE_BASE.hospital,
@@ -28,41 +32,47 @@ export interface ResolvedRoute {
   reason: RouteReason;
 }
 
+type Membership = AccountContext["memberships"][number];
+
+/** The membership the account is working in, optionally limited to one type. */
+export function findMembership(
+  ctx: AccountContext,
+  type?: OrganizationType
+): Membership | undefined {
+  const memberships = ctx.memberships.filter(
+    (m) =>
+      m.status === "active" &&
+      m.organization_is_active &&
+      (!type || m.organization_type === type)
+  );
+  return (
+    memberships.find((m) => m.organization_id === ctx.active_organization_id) ??
+    memberships[0]
+  );
+}
+
+export function isActiveProfessional(ctx: AccountContext): boolean {
+  return ctx.personas.some(
+    (p) => p.type === "healthcare_professional" && p.is_active
+  );
+}
+
 export function resolvePostAuthRoute(ctx: AccountContext): ResolvedRoute {
   if (ctx.capabilities.includes(CAPABILITY.PLATFORM_ADMIN))
     return { path: ROLE_BASE.admin, reason: "admin" };
-  const memberships = ctx.memberships.filter(
-    (m) => m.status === "active" && m.organization_is_active
-  );
-  const preferred =
-    (ctx.active_organization_id &&
-      memberships.find(
-        (m) => m.organization_id === ctx.active_organization_id
-      )) ||
-    memberships[0];
-  if (preferred)
-    return preferred.organization_verification_status === "approved"
-      ? {
-          path: ORG_BASE[preferred.organization_type],
-          reason: "organization-dashboard",
-        }
+  const membership = findMembership(ctx);
+  if (membership)
+    return membership.organization_verification_status === "pending"
+      ? { path: ROLE_BASE.onboarding, reason: "organization-onboarding" }
       : {
-          path: `${ROLE_BASE.onboarding}?org=${preferred.organization_type}`,
-          reason: "organization-onboarding",
+          path: ORG_BASE[membership.organization_type],
+          reason: "organization-dashboard",
         };
-  if (
-    ctx.personas.some(
-      (p) => p.type === "healthcare_professional" && p.is_active
-    )
-  ) {
-    const ready =
-      ctx.capabilities.includes(CAPABILITY.PROFESSIONAL_OPERATIONAL) &&
-      ctx.professional?.verification_status === "verified" &&
-      ctx.professional.profile_setup_completed;
-    return ready
+  // The dashboard itself shows the under-review and rejected states.
+  if (isActiveProfessional(ctx))
+    return ctx.professional
       ? { path: ROLE_BASE.professional, reason: "professional-dashboard" }
       : { path: ROLE_BASE.onboarding, reason: "professional-onboarding" };
-  }
   if (ctx.personas.some((p) => p.type === "patient" && p.is_active))
     return { path: ROLE_BASE.patient, reason: "patient-home" };
   return { path: ROLE_BASE.noAccess, reason: "no-usable-context" };
@@ -91,4 +101,8 @@ export function listContextOptions(ctx: AccountContext) {
       path: ORG_BASE[m.organization_type],
     });
   return options;
+}
+
+export function canAccessBase(ctx: AccountContext, base: string): boolean {
+  return listContextOptions(ctx).some((option) => option.path === base);
 }

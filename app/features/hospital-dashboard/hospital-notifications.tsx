@@ -188,8 +188,7 @@ export default function HospitalNotifications({
       </div>
       <p className="mt-5 flex items-center gap-2 text-xs text-[#90a1b9]">
         <Search className="size-4" />
-        Figma example notifications only; no live notification service is
-        connected.
+        Sample notifications. Live notifications are not connected yet.
       </p>
     </div>
   );

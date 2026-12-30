@@ -29,6 +29,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
           name="description"
           content="OHealth Dashboard — medical professional, pharmacy, and laboratory portals."
         />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <Meta />
         <Links />
       </head>

@@ -10,6 +10,7 @@ import type {
   Appointment,
   AppointmentStatus,
 } from "~/features/appointments/types";
+import { RescheduleDialog } from "~/features/appointments/reschedule-dialog";
 import { AppointmentsHeader } from "./_sections/header";
 import { ListView } from "./_sections/list-view";
 import { getWeekRange } from "./_sections/_primitives";
@@ -130,14 +131,13 @@ export default function AppointmentsPage() {
 
   const handleStart = useCallback(
     (appointment: Appointment) => {
-      navigate(`/appointments/${appointment.id}/consult`);
+      navigate(`/pro/appointments/${appointment.id}/consult`);
     },
     [navigate]
   );
 
-  const handleReschedule = useCallback((_appointment: Appointment) => {
-    // No design yet for reschedule flow — stubbed for now.
-  }, []);
+  const [appointmentToMove, setAppointmentToMove] =
+    useState<Appointment | null>(null);
 
   const handleCancelRequest = useCallback((appointment: Appointment) => {
     setAppointmentToCancel(appointment);
@@ -160,7 +160,7 @@ export default function AppointmentsPage() {
   );
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <AppointmentsHeader
         from={from}
         to={to}
@@ -178,7 +178,7 @@ export default function AppointmentsPage() {
           isError={isError}
           onSelect={setSelectedAppointment}
           onStart={handleStart}
-          onReschedule={handleReschedule}
+          onReschedule={setAppointmentToMove}
           onCancel={handleCancelRequest}
           cancellingId={isCancelling ? (cancellingId as string) : undefined}
         />
@@ -209,6 +209,13 @@ export default function AppointmentsPage() {
         onConfirm={() => void handleConfirmCancel()}
         isCancelling={isCancelling}
       />
+
+      {appointmentToMove && (
+        <RescheduleDialog
+          appointment={appointmentToMove}
+          onClose={() => setAppointmentToMove(null)}
+        />
+      )}
     </div>
   );
 }

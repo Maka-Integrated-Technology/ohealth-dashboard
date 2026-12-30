@@ -26,7 +26,7 @@ export default function PatientConsultationsPage() {
 
   if (!patient) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <Empty>
           <p className="text-muted-foreground text-sm">
             Couldn&apos;t load this patient&apos;s record.
@@ -37,12 +37,12 @@ export default function PatientConsultationsPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <Breadcrumb
         items={[
-          { label: "Dashboard", to: "/" },
-          { label: "Patients", to: "/patients" },
-          { label: patient.name, to: `/patients/${patient.id}` },
+          { label: "Dashboard", to: "/pro" },
+          { label: "Patients", to: "/pro/patients" },
+          { label: patient.name, to: `/pro/patients/${patient.id}` },
           { label: "Consultations" },
         ]}
       />

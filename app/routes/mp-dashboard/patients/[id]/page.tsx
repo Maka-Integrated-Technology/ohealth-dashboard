@@ -23,7 +23,7 @@ export default function PatientDetailPage() {
     return (
       <div className="space-y-4 p-6">
         <Skeleton className="h-24 w-full" />
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Skeleton className="h-48 w-full" />
           <Skeleton className="h-48 w-full" />
         </div>
@@ -33,7 +33,7 @@ export default function PatientDetailPage() {
 
   if (isError || !patient) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <Empty>
           <p className="text-muted-foreground text-sm">
             Couldn&apos;t load this patient&apos;s record.
@@ -44,11 +44,11 @@ export default function PatientDetailPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <Breadcrumb
         items={[
-          { label: "Dashboard", to: "/" },
-          { label: "Patients", to: "/patients" },
+          { label: "Dashboard", to: "/pro" },
+          { label: "Patients", to: "/pro/patients" },
           { label: patient.name },
         ]}
       />

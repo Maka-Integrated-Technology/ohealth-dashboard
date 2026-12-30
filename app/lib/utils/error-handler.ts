@@ -8,6 +8,21 @@ export function isApiUnreachableError(error: AxiosError): boolean {
   return true;
 }
 
+/** True when the API checked a one-time code and refused it. */
+export function isCodeRejected(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 400;
+}
+
+export function getApiErrorMessage(error: unknown): string {
+  const fallback = "Something went wrong. Please try again.";
+  if (!isAxiosError<ApiErrorResponse>(error))
+    return error instanceof Error ? error.message : fallback;
+  if (isApiUnreachableError(error))
+    return "We couldn't reach the service. Check your connection and try again.";
+  const message = error.response?.data?.message;
+  return typeof message === "string" ? message : fallback;
+}
+
 export const handleApiError = (
   error: unknown,
   customHandlers?: Record<number, () => void>

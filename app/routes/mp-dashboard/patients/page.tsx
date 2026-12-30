@@ -1,80 +1,36 @@
-import { useCallback } from "react";
 import { useSearchParams } from "react-router";
-import { useCustomSearchParams } from "~/hooks/use-custom-search-params";
-import { useDebouncedCallback } from "~/hooks/use-debounce";
-import { usePatients } from "~/features/patients/hooks";
 import { Breadcrumb } from "~/components/shared/breadcrumb";
+import { usePatients } from "~/features/patients/hooks";
+import { useListParams } from "~/hooks/use-list-params";
+import { Pagination } from "./_sections/pagination";
 import { PatientsHeader } from "./_sections/patients-header";
 import { PatientsTable } from "./_sections/patients-table";
-import { Pagination } from "./_sections/pagination";
 
 const PAGE_SIZE = 9;
 
-function parsePage(value: string): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
-}
-
 export default function PatientsPage() {
-  const [, setSearchParams] = useSearchParams();
-
-  const { search: rawSearch, page: rawPage } = useCustomSearchParams<{
-    search: string;
-    page: string;
-  }>(["search", "page"]);
-
-  const search = rawSearch;
-  const page = parsePage(rawPage);
+  const [searchParams] = useSearchParams();
+  const { search, page, setParam, setPage } = useListParams();
+  const condition = searchParams.get("condition") ?? "";
+  const sort = searchParams.get("sort") ?? "";
+  const [sortBy, sortOrder] = sort.split("-");
 
   const { data, isLoading, isError } = usePatients({
     search,
+    condition: condition || undefined,
+    sort_by: sortBy || undefined,
+    sort_order: sortOrder,
     page,
     pageSize: PAGE_SIZE,
   });
 
-  const debouncedSetSearch = useDebouncedCallback((value: string) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (value.trim()) {
-        next.set("search", value.trim());
-      } else {
-        next.delete("search");
-      }
-      next.delete("page");
-      return next;
-    });
-  }, 300);
-
-  const handleSearchChange = useCallback(
-    (value: string) => {
-      debouncedSetSearch(value);
-    },
-    [debouncedSetSearch]
-  );
-
-  const handlePageChange = useCallback(
-    (nextPage: number) => {
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        if (nextPage === 1) {
-          next.delete("page");
-        } else {
-          next.set("page", String(nextPage));
-        }
-        return next;
-      });
-    },
-    [setSearchParams]
-  );
-
   const patients = data?.data ?? [];
   const total = data?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <Breadcrumb
-        items={[{ label: "Dashboard", to: "/" }, { label: "Patients" }]}
+        items={[{ label: "Dashboard", to: "/pro" }, { label: "Patients" }]}
       />
 
       <div className="mb-6">
@@ -86,7 +42,12 @@ export default function PatientsPage() {
         </p>
       </div>
 
-      <PatientsHeader search={search} onSearchChange={handleSearchChange} />
+      <PatientsHeader
+        search={search}
+        condition={condition}
+        sort={sort}
+        onChange={setParam}
+      />
 
       <div className="border-border bg-card overflow-hidden rounded-lg border">
         <PatientsTable
@@ -103,8 +64,8 @@ export default function PatientsPage() {
           </p>
           <Pagination
             page={page}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
+            totalPages={Math.max(1, Math.ceil(total / PAGE_SIZE))}
+            onPageChange={setPage}
           />
         </>
       )}

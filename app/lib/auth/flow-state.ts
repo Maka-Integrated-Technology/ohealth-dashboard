@@ -39,7 +39,7 @@ export function readAuthFlow(): AuthFlowState {
         challenge: {
           challenge_id: parsed.challengeId,
           challenge_kind: parsed.kind,
-          email: parsed.email,
+          delivery_target: parsed.deliveryTarget,
           resend_after_seconds: parsed.resendAfterSeconds,
         },
       };
@@ -86,6 +86,33 @@ export function readFlowState(kind?: FlowKind): FlowState | null {
   } catch {
     return null;
   }
+}
+
+/** Emails link here with the challenge ID; keep it out of the URL. */
+function takeChallengeFromUrl(kind: FlowKind): void {
+  if (!isBrowser()) return;
+  const challengeId = new URLSearchParams(window.location.search).get(
+    "challenge_id"
+  );
+  if (!challengeId) return;
+  if (readFlowState(kind)?.challengeId !== challengeId)
+    writeFlowState(kind, { challengeId });
+  window.history.replaceState(
+    window.history.state,
+    "",
+    window.location.pathname
+  );
+}
+
+export function readRecoveryFlow(): FlowState | null {
+  takeChallengeFromUrl("recovery");
+  return readFlowState("recovery");
+}
+
+/** Only sign-up emails link to the verification page; login codes do not. */
+export function readVerificationFlow(): AuthFlowState {
+  takeChallengeFromUrl("signup");
+  return readAuthFlow();
 }
 
 export function clearFlowState(): void {

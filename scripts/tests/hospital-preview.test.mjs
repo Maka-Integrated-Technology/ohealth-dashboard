@@ -23,13 +23,11 @@ async function loadTs(relativePath) {
 
 const [
   state,
-  auth,
   { hospitalPatientRecords },
   { appointmentSamples },
   { hospitalNotificationSamples, hospitalNotificationFilters },
 ] = await Promise.all([
   loadTs("hospital-dashboard/hospital-preview-state.ts"),
-  loadTs("hospital-auth/registration-flow.ts"),
   loadTs("hospital-dashboard/hospital-patient-data.ts"),
   loadTs("hospital-dashboard/hospital-appointment-data.ts"),
   loadTs("hospital-dashboard/hospital-notification-data.ts"),
@@ -146,40 +144,6 @@ test("every notification sample category is available as a filter", () => {
   assert.ok(categories.has("Patients"));
   assert.ok(
     hospitalNotificationSamples.every((item) => categories.has(item.category))
-  );
-});
-
-test("registration steps advance in order without submitting to a backend", () => {
-  assert.equal(auth.nextRegistrationStep(1), 2);
-  assert.equal(auth.nextRegistrationStep(2), 3);
-  assert.equal(auth.nextRegistrationStep(3), "review");
-});
-
-test("administrator password validation rejects short and mismatched passwords", () => {
-  assert.equal(
-    auth.validatePreviewAdministrator({
-      password: "123",
-      confirmPassword: "123",
-    }),
-    "Use at least 8 characters for the password."
-  );
-  assert.match(
-    auth.validatePreviewAdministrator({
-      password: "longsecure",
-      confirmPassword: "different",
-    }),
-    /do not match/
-  );
-  assert.equal(
-    auth.validatePreviewAdministrator({
-      password: "longsecure",
-      confirmPassword: "longsecure",
-    }),
-    null
-  );
-  assert.equal(
-    auth.validatePreviewAdministrator({ password: "", confirmPassword: "" }),
-    null
   );
 });
 

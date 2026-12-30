@@ -25,7 +25,7 @@ export default function ReviewsPage() {
     <div className="bg-background min-h-screen p-6 lg:p-8">
       <div className="mx-auto w-full max-w-350">
         <div className="text-muted-foreground mb-4 flex items-center gap-1 text-sm">
-          <Link to="/" className="hover:text-foreground hover:underline">
+          <Link to="/pro" className="hover:text-foreground hover:underline">
             Dashboard
           </Link>
           <ChevronRight className="size-3.5" />

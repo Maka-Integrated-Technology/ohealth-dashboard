@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { JSDOM } from "jsdom";
 import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -38,14 +39,12 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 const { render, screen, fireEvent, cleanup, waitFor, within } =
   await import("@testing-library/react");
 const [
-  { default: LaboratoryAuthPage },
   { default: LaboratoryTestCatalogue },
   { default: LaboratoryStaffManagement },
   { default: LaboratoryProfile },
   { default: LaboratoryBookings },
   { default: LaboratoryResults },
 ] = await Promise.all([
-  import("../../app/features/laboratory-auth/page"),
   import("../../app/features/laboratory-dashboard/laboratory-catalogue"),
   import("../../app/features/laboratory-dashboard/laboratory-staff"),
   import("../../app/features/laboratory-dashboard/laboratory-profile"),
@@ -57,25 +56,11 @@ afterEach(() => cleanup());
 
 function renderPage(component: React.ReactElement, initial = "/dashboard") {
   return render(
-    <MemoryRouter initialEntries={[initial]}>{component}</MemoryRouter>
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[initial]}>{component}</MemoryRouter>
+    </QueryClientProvider>
   );
 }
-
-test("onboarding registration button opens a rendered step and advances through a real submit", async () => {
-  renderPage(<LaboratoryAuthPage />, "/");
-  fireEvent.click(
-    screen.getByRole("button", { name: /Register your laboratory/i })
-  );
-  assert.ok(screen.getByRole("heading", { name: /Laboratory details/i }));
-  const form = screen
-    .getByRole("heading", { name: /Laboratory details/i })
-    .closest("form");
-  assert.ok(form);
-  fireEvent.submit(form);
-  await waitFor(() =>
-    assert.ok(screen.getByRole("heading", { name: /Administrator account/i }))
-  );
-});
 
 test("catalogue Add Test dialog validates and submits a new preview test", async () => {
   renderPage(<LaboratoryTestCatalogue />, "/test-catalogue");

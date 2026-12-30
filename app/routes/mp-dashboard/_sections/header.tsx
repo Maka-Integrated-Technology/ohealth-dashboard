@@ -1,5 +1,6 @@
 import { Bell } from "lucide-react";
 import { VerifiedBadge } from "~/components/shared/verified-badge";
+import type { ProfessionalVerificationStatus } from "~/features/auth/account-context";
 import type { ProfessionalDashboardAppointment } from "~/features/professional-dashboard/types";
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -15,7 +16,7 @@ const timeFormatter = new Intl.DateTimeFormat("en-US", {
 });
 
 interface HeaderProps {
-  verified: boolean;
+  status: ProfessionalVerificationStatus;
   displayName?: string;
   nextAppointment?: ProfessionalDashboardAppointment | null;
 }
@@ -38,11 +39,7 @@ function getAppointmentReminderText(
   return `Your next appointment is in ${timeText} with ${appointment.patient_name}`;
 }
 
-export function Header({
-  verified,
-  displayName,
-  nextAppointment,
-}: HeaderProps) {
+export function Header({ status, displayName, nextAppointment }: HeaderProps) {
   const now = new Date();
   const greeting =
     now.getHours() < 12
@@ -55,7 +52,7 @@ export function Header({
     : null;
 
   return (
-    <div className="flex items-start justify-between gap-4">
+    <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
       <div className="flex flex-col">
         <h1 className="text-foreground text-2xl font-bold tracking-tight">
           {greeting}, {displayName ?? "there"}
@@ -65,8 +62,8 @@ export function Header({
         </p>
       </div>
 
-      <div className="flex flex-col items-end gap-3">
-        <VerifiedBadge verified={verified} />
+      <div className="flex flex-col gap-3 sm:items-end">
+        <VerifiedBadge status={status} />
 
         {appointmentReminder && (
           <div className="flex w-fit items-center gap-2 rounded-lg border border-orange-100/50 bg-orange-50 px-4 py-2.5 text-sm text-orange-600 shadow-sm">

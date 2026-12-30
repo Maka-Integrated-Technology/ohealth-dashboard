@@ -16,6 +16,7 @@ interface StatsCardsProps {
   stats?: ProfessionalDashboardStats;
   isLoading?: boolean;
   isError?: boolean;
+  isPlaceholder?: boolean;
 }
 
 function formatPatientGrowth(percent: number): ReactNode {
@@ -94,7 +95,7 @@ const EMPTY_STATS: ProfessionalDashboardStats = {
 
 function StatsCardsSkeleton() {
   return (
-    <div className="grid gap-6 sm:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-3 lg:gap-6">
       {Array.from({ length: 3 }).map((_, index) => (
         <div
           key={index}
@@ -136,12 +137,35 @@ const ERROR_STATS = [
   },
 ] satisfies StatCard[];
 
-export function StatsCards({ stats, isLoading, isError }: StatsCardsProps) {
+const PLACEHOLDER_HINTS = [
+  "No patients yet",
+  "No appointments today",
+  "No pending appointments",
+];
+
+export function StatsCards({
+  stats,
+  isLoading,
+  isError,
+  isPlaceholder,
+}: StatsCardsProps) {
   if (isLoading) return <StatsCardsSkeleton />;
 
-  const items = isError ? ERROR_STATS : buildStats(stats ?? EMPTY_STATS);
+  const items = isPlaceholder
+    ? ERROR_STATS.map((stat, index) => ({
+        ...stat,
+        value: "–",
+        hint: (
+          <span className="text-muted-foreground">
+            {PLACEHOLDER_HINTS[index]}
+          </span>
+        ),
+      }))
+    : isError
+      ? ERROR_STATS
+      : buildStats(stats ?? EMPTY_STATS);
   return (
-    <div className="grid gap-6 sm:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-3 lg:gap-6">
       {items.map((stat) => (
         <div
           key={stat.label}

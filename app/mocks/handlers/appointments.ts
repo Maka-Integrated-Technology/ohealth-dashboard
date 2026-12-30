@@ -5,7 +5,6 @@ import type {
   AppointmentRequestsResponse,
   NextAppointment,
   TodayAppointment,
-  UpcomingAppointment,
   ConsultationDetail,
 } from "~/features/appointments/types";
 
@@ -207,45 +206,6 @@ const todayAppointments: TodayAppointment[] = [
     status: "pending",
     lastAppointment: "10th Feb, 2026",
     dateRegistered: "20th Jan, 2026",
-  },
-];
-
-const upcomingAppointments: UpcomingAppointment[] = [
-  {
-    id: "up-001",
-    patientName: "Ugwu Felicia",
-    patientInitials: "UF",
-    consultationType: "Video",
-    startsAt: new Date("2026-06-14T10:30:00").toISOString(),
-    endsAt: new Date("2026-06-14T11:30:00").toISOString(),
-    status: "confirmed",
-  },
-  {
-    id: "up-002",
-    patientName: "Oladapo Adeniyi",
-    patientInitials: "OA",
-    consultationType: "Video",
-    startsAt: new Date("2026-06-14T14:00:00").toISOString(),
-    endsAt: new Date("2026-06-14T15:00:00").toISOString(),
-    status: "pending",
-  },
-  {
-    id: "up-003",
-    patientName: "John Adams",
-    patientInitials: "JA",
-    consultationType: "In-Person",
-    startsAt: new Date("2026-06-15T13:00:00").toISOString(),
-    endsAt: new Date("2026-06-15T15:00:00").toISOString(),
-    status: "confirmed",
-  },
-  {
-    id: "up-004",
-    patientName: "Sarah Morgan",
-    patientInitials: "SM",
-    consultationType: "Chat",
-    startsAt: new Date("2026-06-16T15:15:00").toISOString(),
-    endsAt: new Date("2026-06-16T15:45:00").toISOString(),
-    status: "pending",
   },
 ];
 
@@ -519,11 +479,6 @@ export const appointmentHandlers = [
     return HttpResponse.json(todayAppointments);
   }),
 
-  http.get("/api/appointments/upcoming", async () => {
-    await delay(MOCK_NETWORK_DELAY_MS);
-    return HttpResponse.json(upcomingAppointments);
-  }),
-
   http.get("/api/appointments/requests", async () => {
     await delay(MOCK_NETWORK_DELAY_MS);
     return HttpResponse.json<AppointmentRequestsResponse>({
@@ -568,6 +523,28 @@ export const appointmentHandlers = [
     }
     return HttpResponse.json(detail);
   }),
+
+  http.post("/api/appointments/:id/reschedule", async ({ params, request }) => {
+    await delay(MOCK_NETWORK_DELAY_MS);
+    const { startsAt } = (await request.json()) as { startsAt: string };
+    const appointment = appointments.find((apt) => apt.id === params.id);
+    if (appointment) {
+      const length =
+        Date.parse(appointment.endsAt) - Date.parse(appointment.startsAt);
+      appointment.startsAt = startsAt;
+      appointment.endsAt = new Date(
+        Date.parse(startsAt) + length
+      ).toISOString();
+    }
+    return HttpResponse.json({ success: true });
+  }),
+
+  ...["prescriptions", "lab-requests", "follow-ups"].map((kind) =>
+    http.post(`/api/appointments/:id/${kind}`, async () => {
+      await delay(MOCK_NETWORK_DELAY_MS);
+      return HttpResponse.json({ success: true });
+    })
+  ),
 
   http.post("/api/appointments/:id/complete", async ({ params }) => {
     await delay(MOCK_NETWORK_DELAY_MS);

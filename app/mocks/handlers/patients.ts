@@ -516,12 +516,35 @@ export const patientsHandlers = [
       );
     }
 
+    const condition = url.searchParams.get("condition")?.toLowerCase();
+    if (condition)
+      filtered = filtered.filter((p) =>
+        p.condition.toLowerCase().includes(condition)
+      );
+
+    const sortBy = url.searchParams.get("sort_by");
+    if (sortBy) {
+      const direction = url.searchParams.get("sort_order") === "desc" ? -1 : 1;
+      const keys = {
+        patient: (p: Patient) => p.name,
+        id: (p: Patient) => p.patientCode,
+        condition: (p: Patient) => p.condition,
+        last_visit: (p: Patient) =>
+          new Date(p.lastVisit.replace("Sept", "Sep")).toISOString(),
+      };
+      const read = keys[sortBy as keyof typeof keys];
+      if (read)
+        filtered = [...filtered].sort(
+          (a, b) => read(a).localeCompare(read(b)) * direction
+        );
+    }
+
     const start = (page - 1) * pageSize;
     const paged = filtered.slice(start, start + pageSize);
 
     return HttpResponse.json<PatientsResponse>({
       data: paged,
-      total: 121,
+      total: filtered.length,
       page,
       pageSize,
     });
@@ -550,4 +573,31 @@ export const patientsHandlers = [
     const notes = notesByPatient[params.id as string] ?? [];
     return HttpResponse.json(notes);
   }),
+
+  http.post(
+    "/api/professionals/me/patients/:id/notes",
+    async ({ params, request }) => {
+      const { content } = (await request.json()) as { content: string };
+      const id = params.id as string;
+      const note: PatientNote = {
+        id: `note-${Date.now()}`,
+        date: new Date().toLocaleDateString("en-US", { dateStyle: "medium" }),
+        text: content,
+      };
+      notesByPatient[id] = [note, ...(notesByPatient[id] ?? [])];
+      return HttpResponse.json(note);
+    }
+  ),
+
+  http.patch(
+    "/api/professionals/me/patients/:id/notes/:noteId",
+    async ({ params, request }) => {
+      const { content } = (await request.json()) as { content: string };
+      const id = params.id as string;
+      notesByPatient[id] = (notesByPatient[id] ?? []).map((note) =>
+        note.id === params.noteId ? { ...note, text: content } : note
+      );
+      return HttpResponse.json({ id: params.noteId });
+    }
+  ),
 ];

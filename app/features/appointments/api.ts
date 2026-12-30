@@ -5,7 +5,6 @@ import type {
   Appointment,
   NextAppointment,
   TodayAppointment,
-  UpcomingAppointment,
   ConsultationDetail,
 } from "./types";
 
@@ -21,6 +20,12 @@ function ensureArray<T>(value: unknown): T[] {
     return (value as { data: T[] }).data;
   }
   return [];
+}
+
+export interface SaveConsultationRecordParams {
+  id: string;
+  kind: "prescriptions" | "lab-requests" | "follow-ups";
+  values: object;
 }
 
 export const appointmentsApi = {
@@ -39,13 +44,6 @@ export const appointmentsApi = {
       "/api/appointments/today"
     );
     return ensureArray<TodayAppointment>(data);
-  },
-
-  getUpcoming: async (): Promise<UpcomingAppointment[]> => {
-    const { data } = await axiosInstance.get<unknown>(
-      "/api/appointments/upcoming"
-    );
-    return ensureArray<UpcomingAppointment>(data);
   },
 
   getRequests: async (): Promise<AppointmentRequestsResponse> => {
@@ -92,6 +90,26 @@ export const appointmentsApi = {
 
   cancelAppointment: async (id: string): Promise<void> => {
     await axiosInstance.post(`/api/appointments/${id}/cancel`);
+  },
+
+  rescheduleAppointment: async ({
+    id,
+    startsAt,
+  }: {
+    id: string;
+    startsAt: string;
+  }): Promise<void> => {
+    await axiosInstance.post(`/api/appointments/${id}/reschedule`, {
+      startsAt,
+    });
+  },
+
+  saveConsultationRecord: async ({
+    id,
+    kind,
+    values,
+  }: SaveConsultationRecordParams): Promise<void> => {
+    await axiosInstance.post(`/api/appointments/${id}/${kind}`, values);
   },
 
   completeAppointment: async (id: string): Promise<void> => {

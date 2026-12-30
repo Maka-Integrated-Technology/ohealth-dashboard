@@ -38,7 +38,7 @@ export interface OnboardingFormValues {
   governmentId: UploadedDocument | null;
 }
 
-export type OnboardingStep = 0 | 1 | 2 | 3 | "success" | "dashboard";
+export type OnboardingStep = 1 | 2 | 3 | "success" | "dashboard";
 
 export interface SubmissionResponse {
   success: boolean;

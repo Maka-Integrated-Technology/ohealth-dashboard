@@ -1,8 +1,11 @@
+import { SecurityPanel } from "~/components/settings/security-panel";
+import { SessionsPanel } from "~/components/settings/sessions-panel";
 import { useEffect, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { X } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
+import { useLogout } from "~/features/auth/hooks";
 import { labListParams, labParam } from "./laboratory-list-state";
 import { LaboratoryShell } from "./laboratory-shell";
 
@@ -31,7 +34,7 @@ type BranchDraft = {
   phone: string;
   active: boolean;
 };
-type ProfileDialog = "history" | "devices" | "logout" | null;
+type ProfileDialog = "history" | "logout" | null;
 
 const TABS: ProfileTab[] = [
   "Lab Details",
@@ -242,18 +245,11 @@ function SecurityDialog({
   onClose: () => void;
   onReturn: () => void;
 }) {
-  const title =
-    kind === "history"
-      ? "Login History"
-      : kind === "devices"
-        ? "Device Management"
-        : "Logout";
+  const title = kind === "history" ? "Login History" : "Logout";
   const body =
     kind === "history"
-      ? "Live account sign-in history is not connected to this design preview. No login events are available to show."
-      : kind === "devices"
-        ? "Trusted-device management requires an authenticated account service. This preview does not list, trust or revoke real devices."
-        : "This is a design preview with no authenticated session. You can return to the laboratory sign-in screen without signing out of any real account.";
+      ? "Sign-in history is not available yet."
+      : "You'll need to sign back in to access your dashboard.";
   return (
     <div
       role="presentation"
@@ -293,7 +289,7 @@ function SecurityDialog({
           </button>
           {kind === "logout" && (
             <button type="button" onClick={onReturn} className={PRIMARY_CLASS}>
-              Return to Sign In
+              Log Out
             </button>
           )}
         </div>
@@ -303,7 +299,7 @@ function SecurityDialog({
 }
 
 export default function LaboratoryProfile() {
-  const navigate = useNavigate();
+  const logout = useLogout();
   const [params, setParams] = useSearchParams();
   const tab = labParam(params, "tab", TABS, "Lab Details") as ProfileTab;
   const setTab = (value: ProfileTab) =>
@@ -375,7 +371,6 @@ export default function LaboratoryProfile() {
     null
   );
   const [securityDialog, setSecurityDialog] = useState<ProfileDialog>(null);
-  const [previewTwoFactor, setPreviewTwoFactor] = useState(true);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -715,45 +710,8 @@ export default function LaboratoryProfile() {
             aria-label="Security"
             className="mt-[42px] w-full max-w-[740px] space-y-[16px]"
           >
-            <article
-              className={
-                CARD_CLASS +
-                " flex min-h-[81px] items-center justify-between gap-3 px-[19px] py-[17px] sm:px-[21px]"
-              }
-            >
-              <div>
-                <h2 className="text-[13px] font-semibold text-[#26354d] sm:text-[15px]">
-                  Two-Factor Authentication
-                </h2>
-                <p className="mt-[4px] text-[11px] leading-[17px] text-[#7288a7] sm:text-[13px] sm:leading-[19px]">
-                  Add an extra layer of security to your account with
-                  authenticator app verification.
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={previewTwoFactor}
-                aria-label="Two-Factor Authentication preview"
-                onClick={() => {
-                  setPreviewTwoFactor((value) => !value);
-                  setNotice(
-                    "Preview-only switch. No real two-factor authentication setting was changed."
-                  );
-                }}
-                className={
-                  "relative h-[22px] w-[42px] shrink-0 rounded-full transition-colors " +
-                  (previewTwoFactor ? "bg-[#08bb81]" : "bg-[#a4b2c6]")
-                }
-              >
-                <span
-                  className={
-                    "absolute top-[3px] size-[16px] rounded-full bg-white shadow-sm transition-all " +
-                    (previewTwoFactor ? "left-[23px]" : "left-[3px]")
-                  }
-                />
-              </button>
-            </article>
+            <SecurityPanel />
+            <SessionsPanel />
 
             <article
               className={
@@ -779,37 +737,13 @@ export default function LaboratoryProfile() {
             </article>
 
             <article
-              className={
-                CARD_CLASS +
-                " flex min-h-[81px] items-center justify-between gap-3 px-[19px] py-[17px] sm:px-[21px]"
-              }
-            >
-              <div>
-                <h2 className="text-[13px] font-semibold text-[#26354d] sm:text-[15px]">
-                  Device Management
-                </h2>
-                <p className="mt-[4px] text-[11px] leading-[17px] text-[#7288a7] sm:text-[13px] sm:leading-[19px]">
-                  Manage trusted devices that are logged in to this account.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSecurityDialog("devices")}
-                className={SECONDARY_CLASS + " shrink-0"}
-              >
-                Manage Devices
-              </button>
-            </article>
-
-            <article
               className={CARD_CLASS + " px-[19px] py-[19px] sm:px-[21px]"}
             >
               <h2 className="text-[13px] font-semibold text-[#e1000a] sm:text-[15px]">
                 Logout
               </h2>
               <p className="mt-[4px] text-[11px] leading-[17px] text-[#7288a7] sm:text-[13px] sm:leading-[19px]">
-                Sign out of MedCore Diagnostics on OHealth+. You will need to
-                log back in to continue.
+                Sign out of OHealth+. You will need to log back in to continue.
               </p>
               <button
                 type="button"
@@ -823,8 +757,8 @@ export default function LaboratoryProfile() {
         )}
 
         <p className="mt-[23px] max-w-[900px] text-[11px] leading-[18px] text-[#99a8bd]">
-          Laboratory profile preview using sample information. Save, branch and
-          security interactions do not update a live account.
+          Laboratory profile preview using sample information. Save and branch
+          changes do not update a live account.
         </p>
       </div>
 
@@ -840,7 +774,7 @@ export default function LaboratoryProfile() {
         <SecurityDialog
           kind={securityDialog}
           onClose={() => setSecurityDialog(null)}
-          onReturn={() => navigate("/")}
+          onReturn={() => logout.mutate()}
         />
       )}
     </LaboratoryShell>

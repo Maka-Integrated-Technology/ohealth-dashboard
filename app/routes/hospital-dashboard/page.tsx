@@ -1,5 +1,5 @@
-import HospitalAuthPage from "~/features/hospital-auth/page";
+import { Navigate } from "react-router";
 
 export default function HospitalDashboardEntry() {
-  return <HospitalAuthPage />;
+  return <Navigate to="/hospital/dashboard" replace />;
 }
