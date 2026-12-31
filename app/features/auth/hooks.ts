@@ -56,11 +56,11 @@ export function useSignUp() {
     },
     onError: (error) =>
       handleApiError(error, {
-        409: () =>
+        429: () =>
           notifyError({
-            message: "An account with this email already exists.",
+            message: "Please wait a minute before signing up again.",
             description:
-              "Log in instead. If you never verified it or forgot the password, use “Forgot password?” on the login page.",
+              "If we already sent a code to this email, check your inbox and spam folder.",
           }),
       }),
   });
